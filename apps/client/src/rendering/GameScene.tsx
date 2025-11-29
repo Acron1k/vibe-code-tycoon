@@ -37,10 +37,12 @@ const agentMeshes = new Map<number, THREE.Group>();
 const AGENT_COLORS = ['#64748b', '#8b5cf6', '#f59e0b', '#ef4444'];
 
 // Player model component
-function PlayerModel({ stackRef, resourceType }: { stackRef: React.RefObject<THREE.Group>; resourceType: number }) {
-  const { scene } = useGLTF('/assets/models/characters/player.glb');
+function PlayerModel({ stackRef, resourceType, isMoving }: { stackRef: React.RefObject<THREE.Group>; resourceType: number; isMoving: boolean }) {
+  const { scene, animations } = useGLTF('/assets/models/characters/player.glb');
   const { scene: rawPromptScene } = useGLTF('/assets/models/resources/raw-prompt.glb');
   const { scene: cleanCodeScene } = useGLTF('/assets/models/resources/clean-code.glb');
+  const mixerRef = useRef<THREE.AnimationMixer | null>(null);
+  const actionsRef = useRef<Record<string, THREE.AnimationAction>>({});
   
   const clonedScene = useMemo(() => {
     const clone = scene.clone();
@@ -52,6 +54,53 @@ function PlayerModel({ stackRef, resourceType }: { stackRef: React.RefObject<THR
     });
     return clone;
   }, [scene]);
+
+  // Setup animations
+  useEffect(() => {
+    if (animations.length > 0) {
+      mixerRef.current = new THREE.AnimationMixer(clonedScene);
+      animations.forEach((clip) => {
+        const action = mixerRef.current!.clipAction(clip);
+        actionsRef.current[clip.name] = action;
+      });
+      console.log('Available animations:', animations.map(a => a.name));
+    }
+    return () => {
+      mixerRef.current?.stopAllAction();
+    };
+  }, [animations, clonedScene]);
+
+  // Play animations based on state
+  useEffect(() => {
+    const actions = actionsRef.current;
+    const actionNames = Object.keys(actions);
+    if (actionNames.length === 0) return;
+    
+    // Try to find walk/run/idle animations
+    const walkAction = actions['walk'] || actions['Walk'] || actions['run'] || actions['Run'] || actions['walking'] || actions['running'];
+    const idleAction = actions['idle'] || actions['Idle'] || actions['stand'] || actions['Stand'];
+    
+    if (isMoving && walkAction) {
+      walkAction.reset().fadeIn(0.2).play();
+      idleAction?.fadeOut(0.2);
+    } else if (!isMoving && idleAction) {
+      idleAction.reset().fadeIn(0.2).play();
+      walkAction?.fadeOut(0.2);
+    } else if (actionNames.length > 0) {
+      // Fallback: play first animation if moving
+      const firstAction = actions[actionNames[0]];
+      if (isMoving) {
+        firstAction.reset().fadeIn(0.2).play();
+      } else {
+        firstAction.fadeOut(0.2);
+      }
+    }
+  }, [isMoving]);
+
+  // Update animation mixer
+  useFrame((_, delta) => {
+    mixerRef.current?.update(delta);
+  });
 
   const rawPromptClone = useMemo(() => {
     const clone = rawPromptScene.clone();
@@ -72,10 +121,10 @@ function PlayerModel({ stackRef, resourceType }: { stackRef: React.RefObject<THR
   // Pre-create stack items using GLB models
   const stackItems = useMemo(() => {
     return Array.from({ length: 10 }, (_, i) => (
-      <group key={i} position={[0, 1.2 + i * 0.5, -0.4]} visible={false}>
+      <group key={i} position={[0, 1.8 + i * 0.45, -0.5]} visible={false}>
         <primitive 
           object={resourceType === 1 ? cleanCodeClone.clone() : rawPromptClone.clone()} 
-          scale={0.8} 
+          scale={0.5} 
         />
       </group>
     ));
@@ -83,7 +132,10 @@ function PlayerModel({ stackRef, resourceType }: { stackRef: React.RefObject<THR
 
   return (
     <>
-      <primitive object={clonedScene} scale={2.5} />
+      {/* Rotate player model 90 degrees to face forward */}
+      <group rotation={[0, -Math.PI / 2, 0]}>
+        <primitive object={clonedScene} scale={6} />
+      </group>
       <group ref={stackRef}>
         {stackItems}
       </group>
@@ -111,7 +163,7 @@ function IdeaBoardModel({ groupRef }: { groupRef: React.RefObject<THREE.Group> }
 
   return (
     <group ref={groupRef}>
-      <primitive object={clonedScene} scale={2.5} />
+      <primitive object={clonedScene} scale={6} />
     </group>
   );
 }
@@ -136,7 +188,7 @@ function ShipItModel({ groupRef }: { groupRef: React.RefObject<THREE.Group> }) {
 
   return (
     <group ref={groupRef}>
-      <primitive object={clonedScene} scale={2.5} />
+      <primitive object={clonedScene} scale={6} />
     </group>
   );
 }
@@ -161,7 +213,7 @@ function LLMServerModel({ groupRef }: { groupRef: React.RefObject<THREE.Group> }
 
   return (
     <group ref={groupRef}>
-      <primitive object={clonedScene} scale={2.5} />
+      <primitive object={clonedScene} scale={6} />
     </group>
   );
 }
@@ -182,6 +234,7 @@ export function GameScene() {
   // Particle effects state
   const [pickupEffect, setPickupEffect] = useState(false);
   const [deliverEffect, setDeliverEffect] = useState(false);
+  const [isPlayerMoving, setIsPlayerMoving] = useState(false);
   
   const { setStackCount, setStackCapacity, setResourceType, shipCode, resourceType } = useGameStore();
 
@@ -240,6 +293,10 @@ export function GameScene() {
     wobbleSystem(world);
     agentSystem(world);
     serverSystem(world);
+    
+    // Track player movement for animations
+    const moving = Math.abs(world.input.direction.x) > 0.1 || Math.abs(world.input.direction.y) > 0.1;
+    setIsPlayerMoving(moving);
     
     // Sync Three.js mesh with ECS
     if (playerRef.current) {
@@ -379,7 +436,7 @@ export function GameScene() {
       
       {/* Player */}
       <group ref={playerRef} position={[0, 0, 0]}>
-        <PlayerModel stackRef={stackRef} resourceType={resourceType} />
+        <PlayerModel stackRef={stackRef} resourceType={resourceType} isMoving={isPlayerMoving} />
       </group>
       
       {/* Agents */}

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { api } from '../api/client';
 import { UPGRADES, getUpgradeCost } from '../game/upgrades';
 import { AGENT_TYPES } from '../game/agents';
+import { soundManager } from '../audio/SoundManager';
 
 interface GameState {
   // Currencies
@@ -90,7 +91,10 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (currentLevel >= upgrade.maxLevel) return false;
     
     const cost = getUpgradeCost(upgrade, currentLevel);
-    if (state.vibeCoins < cost) return false;
+    if (state.vibeCoins < cost) {
+      soundManager.playError();
+      return false;
+    }
     
     set({
       vibeCoins: state.vibeCoins - cost,
@@ -103,6 +107,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       set({ stackCapacity: upgrade.effect(currentLevel + 1) });
     }
     
+    soundManager.playPurchase();
     return true;
   },
 
@@ -119,7 +124,10 @@ export const useGameStore = create<GameState>((set, get) => ({
     const agentData = AGENT_TYPES[agentType];
     if (!agentData) return false;
     
-    if (state.vibeCoins < agentData.cost) return false;
+    if (state.vibeCoins < agentData.cost) {
+      soundManager.playError();
+      return false;
+    }
     
     const newAgent = {
       id: `${agentType}-${Date.now()}`,
@@ -133,6 +141,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       agents: [...state.agents, newAgent],
       isDirty: true,
     });
+    
+    soundManager.playPurchase();
     
     // Callback for spawning entity
     if (state.onAgentHired) {

@@ -14,6 +14,7 @@ import { useGameStore } from '../store/gameStore';
 import { SparkleEffect } from './Particles';
 import { createAgent } from '../entities/createAgent';
 import { defineQuery } from 'bitecs';
+import { soundManager } from '../audio/SoundManager';
 
 // Preload GLB models
 useGLTF.preload('/assets/models/characters/player.glb');
@@ -115,14 +116,16 @@ export function GameScene() {
       setStackCount(count);
       setStackCapacity(capacity);
       setResourceType(resourceType);
-      // Trigger pickup effect
+      // Trigger pickup effect and sound
       if (count > 0) {
+        soundManager.playPickup();
         setPickupEffect(true);
         setTimeout(() => setPickupEffect(false), 300);
       }
     };
     world.onDeliver = (amount) => {
       shipCode(amount);
+      soundManager.playDeliver();
       // Trigger deliver effect
       setDeliverEffect(true);
       setTimeout(() => setDeliverEffect(false), 500);

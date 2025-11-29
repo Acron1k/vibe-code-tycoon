@@ -1,6 +1,6 @@
 import { useRef, useEffect, useMemo, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useGLTF } from '@react-three/drei';
+import { useGLTF, Text, Float } from '@react-three/drei';
 import * as THREE from 'three';
 import { inputManager } from '../input/InputManager';
 import { createGameWorld } from '../engine/World';
@@ -425,14 +425,27 @@ export function GameScene() {
 
   return (
     <>
-      {/* Lighting */}
-      <ambientLight intensity={0.4} />
+      {/* Improved Lighting */}
+      <ambientLight intensity={0.3} color="#e0f2fe" />
       <directionalLight
-        position={[10, 15, 10]}
-        intensity={1}
+        position={[15, 20, 10]}
+        intensity={1.2}
         castShadow
         shadow-mapSize={[2048, 2048]}
+        shadow-camera-far={50}
+        shadow-camera-left={-20}
+        shadow-camera-right={20}
+        shadow-camera-top={20}
+        shadow-camera-bottom={-20}
+        color="#fff7ed"
       />
+      {/* Fill light from opposite side */}
+      <directionalLight position={[-10, 10, -10]} intensity={0.3} color="#a5b4fc" />
+      {/* Rim light */}
+      <pointLight position={[0, 8, 0]} intensity={0.5} color="#22d3ee" distance={30} />
+      
+      {/* Fog for atmosphere */}
+      <fog attach="fog" args={['#0f172a', 15, 60]} />
       
       {/* Player */}
       <group ref={playerRef} position={[0, 0, 0]}>
@@ -442,51 +455,153 @@ export function GameScene() {
       {/* Agents */}
       <group ref={agentsRef} />
       
-      {/* Floor */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[50, 50]} />
-        <meshStandardMaterial color="#1e293b" />
+      {/* Office Floor - Main area */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow>
+        <planeGeometry args={[30, 30]} />
+        <meshStandardMaterial color="#1e293b" roughness={0.8} metalness={0.1} />
       </mesh>
       
-      {/* Grid */}
-      <gridHelper args={[50, 50, '#334155', '#1e293b']} />
+      {/* Floor border/accent */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]}>
+        <ringGeometry args={[14, 15, 64]} />
+        <meshStandardMaterial color="#334155" roughness={0.9} />
+      </mesh>
+      
+      {/* Outer floor */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.03, 0]} receiveShadow>
+        <planeGeometry args={[60, 60]} />
+        <meshStandardMaterial color="#0f172a" roughness={1} />
+      </mesh>
+      
+      {/* Subtle grid overlay */}
+      <gridHelper args={[30, 30, '#475569', '#334155']} position={[0, 0.01, 0]} />
+      
+      {/* Decorative floor lights */}
+      {[[-12, -12], [12, -12], [-12, 12], [12, 12]].map(([x, z], i) => (
+        <group key={i} position={[x, 0, z]}>
+          <pointLight intensity={0.3} color="#8b5cf6" distance={8} />
+          <mesh position={[0, 0.05, 0]}>
+            <cylinderGeometry args={[0.3, 0.3, 0.1, 16]} />
+            <meshStandardMaterial color="#8b5cf6" emissive="#8b5cf6" emissiveIntensity={0.5} />
+          </mesh>
+        </group>
+      ))}
       
       {/* Idea Board (Source) - Purple */}
       <group position={[-5, 0, 0]}>
         <IdeaBoardModel groupRef={ideaBoardGroupRef} />
+        {/* Floating label */}
+        <Float speed={2} rotationIntensity={0} floatIntensity={0.3}>
+          <Text
+            position={[0, 5, 0]}
+            fontSize={0.6}
+            color="#a855f7"
+            anchorX="center"
+            anchorY="middle"
+            outlineWidth={0.05}
+            outlineColor="#1e1b4b"
+          >
+            IDEA BOARD
+          </Text>
+        </Float>
         {/* Interaction zone indicator */}
         <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[1.8, 2, 32]} />
-          <meshBasicMaterial color="#a855f7" transparent opacity={0.3} />
+          <ringGeometry args={[2.5, 3, 32]} />
+          <meshBasicMaterial color="#a855f7" transparent opacity={0.25} />
         </mesh>
       </group>
       
       {/* LLM Server (Processing Station) - Cyan */}
       <group position={[0, 0, -5]}>
         <LLMServerModel groupRef={serverGroupRef} />
+        {/* Floating label */}
+        <Float speed={2} rotationIntensity={0} floatIntensity={0.3}>
+          <Text
+            position={[0, 5, 0]}
+            fontSize={0.6}
+            color="#22d3ee"
+            anchorX="center"
+            anchorY="middle"
+            outlineWidth={0.05}
+            outlineColor="#164e63"
+          >
+            LLM SERVER
+          </Text>
+        </Float>
         {/* Input zone indicator (left) */}
-        <mesh position={[-1.5, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[1.3, 1.5, 32]} />
-          <meshBasicMaterial color="#f59e0b" transparent opacity={0.4} />
-        </mesh>
+        <group position={[-2, 0, 0]}>
+          <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[1.3, 1.5, 32]} />
+            <meshBasicMaterial color="#f59e0b" transparent opacity={0.4} />
+          </mesh>
+          <Text position={[0, 0.3, 0]} fontSize={0.25} color="#f59e0b" anchorX="center">
+            IN
+          </Text>
+        </group>
         {/* Output zone indicator (right) */}
-        <mesh position={[1.5, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[1.3, 1.5, 32]} />
-          <meshBasicMaterial color="#10b981" transparent opacity={0.4} />
-        </mesh>
+        <group position={[2, 0, 0]}>
+          <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[1.3, 1.5, 32]} />
+            <meshBasicMaterial color="#10b981" transparent opacity={0.4} />
+          </mesh>
+          <Text position={[0, 0.3, 0]} fontSize={0.25} color="#10b981" anchorX="center">
+            OUT
+          </Text>
+        </group>
       </group>
       
       {/* Ship It Zone (Sink) - Green */}
       <group position={[8, 0, 0]}>
         <ShipItModel groupRef={shipItGroupRef} />
+        {/* Floating label */}
+        <Float speed={2} rotationIntensity={0} floatIntensity={0.3}>
+          <Text
+            position={[0, 5, 0]}
+            fontSize={0.6}
+            color="#22c55e"
+            anchorX="center"
+            anchorY="middle"
+            outlineWidth={0.05}
+            outlineColor="#14532d"
+          >
+            SHIP IT!
+          </Text>
+        </Float>
         {/* Interaction zone indicator */}
         <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[1.8, 2, 32]} />
-          <meshBasicMaterial color="#22c55e" transparent opacity={0.3} />
+          <ringGeometry args={[2.5, 3, 32]} />
+          <meshBasicMaterial color="#22c55e" transparent opacity={0.25} />
         </mesh>
         {/* Deliver effect */}
         {deliverEffect && <SparkleEffect position={[0, 1.5, 0]} color="#22c55e" scale={2} />}
       </group>
+      
+      {/* Office decorations - desks */}
+      {[[-10, 5], [10, 5], [-10, -8], [10, -8]].map(([x, z], i) => (
+        <group key={`desk-${i}`} position={[x, 0, z]}>
+          {/* Simple desk */}
+          <mesh position={[0, 0.4, 0]} castShadow>
+            <boxGeometry args={[2, 0.1, 1]} />
+            <meshStandardMaterial color="#475569" roughness={0.6} />
+          </mesh>
+          {/* Desk legs */}
+          {[[-0.8, -0.4], [0.8, -0.4], [-0.8, 0.4], [0.8, 0.4]].map(([lx, lz], j) => (
+            <mesh key={j} position={[lx, 0.2, lz]} castShadow>
+              <boxGeometry args={[0.1, 0.4, 0.1]} />
+              <meshStandardMaterial color="#334155" />
+            </mesh>
+          ))}
+          {/* Monitor */}
+          <mesh position={[0, 0.8, -0.2]} castShadow>
+            <boxGeometry args={[0.8, 0.5, 0.05]} />
+            <meshStandardMaterial color="#1e293b" />
+          </mesh>
+          <mesh position={[0, 0.8, -0.17]}>
+            <planeGeometry args={[0.7, 0.4]} />
+            <meshBasicMaterial color="#0ea5e9" />
+          </mesh>
+        </group>
+      ))}
       
       {/* Pickup effect at IdeaBoard */}
       {pickupEffect && (

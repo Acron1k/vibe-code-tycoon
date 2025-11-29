@@ -34,9 +34,9 @@ export function createServer(world: GameWorld, config: ServerConfig): number {
   }
   world.servers.push({
     eid,
-    inputX: config.x - 1.5, // Input zone on left side
+    inputX: config.x - 2, // Input zone on left side
     inputZ: config.z,
-    outputX: config.x + 1.5, // Output zone on right side
+    outputX: config.x + 2, // Output zone on right side
     outputZ: config.z,
   });
   

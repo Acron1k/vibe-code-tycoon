@@ -19,6 +19,10 @@ import { soundManager } from '../audio/SoundManager';
 // Preload GLB models
 useGLTF.preload('/assets/models/characters/player.glb');
 useGLTF.preload('/assets/models/stations/idea-board.glb');
+useGLTF.preload('/assets/models/stations/ship-it.glb');
+useGLTF.preload('/assets/models/stations/llm-server.glb');
+useGLTF.preload('/assets/models/resources/raw-prompt.glb');
+useGLTF.preload('/assets/models/resources/clean-code.glb');
 
 // Create world and entities once
 const world = createGameWorld();
@@ -33,8 +37,11 @@ const agentMeshes = new Map<number, THREE.Group>();
 const AGENT_COLORS = ['#64748b', '#8b5cf6', '#f59e0b', '#ef4444'];
 
 // Player model component
-function PlayerModel({ stackRef }: { stackRef: React.RefObject<THREE.Group> }) {
+function PlayerModel({ stackRef, resourceType }: { stackRef: React.RefObject<THREE.Group>; resourceType: number }) {
   const { scene } = useGLTF('/assets/models/characters/player.glb');
+  const { scene: rawPromptScene } = useGLTF('/assets/models/resources/raw-prompt.glb');
+  const { scene: cleanCodeScene } = useGLTF('/assets/models/resources/clean-code.glb');
+  
   const clonedScene = useMemo(() => {
     const clone = scene.clone();
     clone.traverse((child) => {
@@ -46,19 +53,37 @@ function PlayerModel({ stackRef }: { stackRef: React.RefObject<THREE.Group> }) {
     return clone;
   }, [scene]);
 
-  // Pre-create stack items
+  const rawPromptClone = useMemo(() => {
+    const clone = rawPromptScene.clone();
+    clone.traverse((child) => {
+      if (child instanceof THREE.Mesh) child.castShadow = true;
+    });
+    return clone;
+  }, [rawPromptScene]);
+
+  const cleanCodeClone = useMemo(() => {
+    const clone = cleanCodeScene.clone();
+    clone.traverse((child) => {
+      if (child instanceof THREE.Mesh) child.castShadow = true;
+    });
+    return clone;
+  }, [cleanCodeScene]);
+
+  // Pre-create stack items using GLB models
   const stackItems = useMemo(() => {
     return Array.from({ length: 10 }, (_, i) => (
-      <mesh key={i} position={[0, 0.8 + i * 0.35, -0.3]} visible={false} castShadow>
-        <boxGeometry args={[0.3, 0.3, 0.3]} />
-        <meshStandardMaterial color="#94a3b8" />
-      </mesh>
+      <group key={i} position={[0, 1.2 + i * 0.5, -0.4]} visible={false}>
+        <primitive 
+          object={resourceType === 1 ? cleanCodeClone.clone() : rawPromptClone.clone()} 
+          scale={0.8} 
+        />
+      </group>
     ));
-  }, []);
+  }, [resourceType, rawPromptClone, cleanCodeClone]);
 
   return (
     <>
-      <primitive object={clonedScene} scale={0.5} />
+      <primitive object={clonedScene} scale={2.5} />
       <group ref={stackRef}>
         {stackItems}
       </group>
@@ -76,7 +101,6 @@ function IdeaBoardModel({ groupRef }: { groupRef: React.RefObject<THREE.Group> }
       if (child instanceof THREE.Mesh) {
         child.castShadow = true;
         child.receiveShadow = true;
-        // Ensure material supports emissive
         if (child.material instanceof THREE.MeshStandardMaterial) {
           child.material = child.material.clone();
         }
@@ -87,7 +111,57 @@ function IdeaBoardModel({ groupRef }: { groupRef: React.RefObject<THREE.Group> }
 
   return (
     <group ref={groupRef}>
-      <primitive object={clonedScene} scale={1} />
+      <primitive object={clonedScene} scale={2.5} />
+    </group>
+  );
+}
+
+// ShipIt model component
+function ShipItModel({ groupRef }: { groupRef: React.RefObject<THREE.Group> }) {
+  const { scene } = useGLTF('/assets/models/stations/ship-it.glb');
+  
+  const clonedScene = useMemo(() => {
+    const clone = scene.clone();
+    clone.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+        if (child.material instanceof THREE.MeshStandardMaterial) {
+          child.material = child.material.clone();
+        }
+      }
+    });
+    return clone;
+  }, [scene]);
+
+  return (
+    <group ref={groupRef}>
+      <primitive object={clonedScene} scale={2.5} />
+    </group>
+  );
+}
+
+// LLM Server model component
+function LLMServerModel({ groupRef }: { groupRef: React.RefObject<THREE.Group> }) {
+  const { scene } = useGLTF('/assets/models/stations/llm-server.glb');
+  
+  const clonedScene = useMemo(() => {
+    const clone = scene.clone();
+    clone.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+        if (child.material instanceof THREE.MeshStandardMaterial) {
+          child.material = child.material.clone();
+        }
+      }
+    });
+    return clone;
+  }, [scene]);
+
+  return (
+    <group ref={groupRef}>
+      <primitive object={clonedScene} scale={2.5} />
     </group>
   );
 }
@@ -96,7 +170,8 @@ export function GameScene() {
   const playerRef = useRef<THREE.Group>(null);
   const stackRef = useRef<THREE.Group>(null!);
   const ideaBoardGroupRef = useRef<THREE.Group>(null!);
-  const shipItRef = useRef<THREE.Mesh>(null);
+  const shipItGroupRef = useRef<THREE.Group>(null!);
+  const serverGroupRef = useRef<THREE.Group>(null!);
   const agentsRef = useRef<THREE.Group>(null);
   const { camera } = useThree();
   
@@ -108,7 +183,7 @@ export function GameScene() {
   const [pickupEffect, setPickupEffect] = useState(false);
   const [deliverEffect, setDeliverEffect] = useState(false);
   
-  const { setStackCount, setStackCapacity, setResourceType, shipCode } = useGameStore();
+  const { setStackCount, setStackCapacity, setResourceType, shipCode, resourceType } = useGameStore();
 
   // Setup callbacks
   useEffect(() => {
@@ -254,13 +329,40 @@ export function GameScene() {
       });
     }
     
-    if (shipItRef.current) {
+    if (shipItGroupRef.current) {
       const px = Position.x[playerEid];
       const pz = Position.z[playerEid];
       const dist = Math.hypot(px - 8, pz - 0);
-      const mat = shipItRef.current.material as THREE.MeshStandardMaterial;
-      mat.emissive.setHex(dist < 2 ? 0x16a34a : 0x000000);
-      mat.emissiveIntensity = dist < 2 ? 0.5 : 0;
+      const isNear = dist < 2;
+      shipItGroupRef.current.traverse((child) => {
+        if (child instanceof THREE.Mesh && child.material instanceof THREE.MeshStandardMaterial) {
+          child.material.emissive.setHex(isNear ? 0x16a34a : 0x000000);
+          child.material.emissiveIntensity = isNear ? 0.3 : 0;
+        }
+      });
+    }
+    
+    if (serverGroupRef.current) {
+      const px = Position.x[playerEid];
+      const pz = Position.z[playerEid];
+      const serverInfo = world.servers[0];
+      if (serverInfo) {
+        const inputDist = Math.hypot(px - serverInfo.inputX, pz - serverInfo.inputZ);
+        const outputDist = Math.hypot(px - serverInfo.outputX, pz - serverInfo.outputZ);
+        const isNearInput = inputDist < 1.5;
+        const isNearOutput = outputDist < 1.5;
+        serverGroupRef.current.traverse((child) => {
+          if (child instanceof THREE.Mesh && child.material instanceof THREE.MeshStandardMaterial) {
+            if (isNearInput || isNearOutput) {
+              child.material.emissive.setHex(isNearInput ? 0xf59e0b : 0x10b981);
+              child.material.emissiveIntensity = 0.3;
+            } else {
+              child.material.emissive.setHex(0x000000);
+              child.material.emissiveIntensity = 0;
+            }
+          }
+        });
+      }
     }
   });
 
@@ -277,7 +379,7 @@ export function GameScene() {
       
       {/* Player */}
       <group ref={playerRef} position={[0, 0, 0]}>
-        <PlayerModel stackRef={stackRef} />
+        <PlayerModel stackRef={stackRef} resourceType={resourceType} />
       </group>
       
       {/* Agents */}
@@ -304,46 +406,22 @@ export function GameScene() {
       
       {/* LLM Server (Processing Station) - Cyan */}
       <group position={[0, 0, -5]}>
-        {/* Main server body */}
-        <mesh position={[0, 1, 0]} castShadow>
-          <boxGeometry args={[2.5, 2, 1.5]} />
-          <meshStandardMaterial color="#0891b2" />
+        <LLMServerModel groupRef={serverGroupRef} />
+        {/* Input zone indicator (left) */}
+        <mesh position={[-1.5, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[1.3, 1.5, 32]} />
+          <meshBasicMaterial color="#f59e0b" transparent opacity={0.4} />
         </mesh>
-        {/* Server screen */}
-        <mesh position={[0, 1.2, 0.76]}>
-          <planeGeometry args={[2, 1.2]} />
-          <meshBasicMaterial color="#22d3ee" />
+        {/* Output zone indicator (right) */}
+        <mesh position={[1.5, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[1.3, 1.5, 32]} />
+          <meshBasicMaterial color="#10b981" transparent opacity={0.4} />
         </mesh>
-        {/* Input zone (left) */}
-        <group position={[-1.5, 0, 0]}>
-          <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <ringGeometry args={[1.3, 1.5, 32]} />
-            <meshBasicMaterial color="#f59e0b" transparent opacity={0.4} />
-          </mesh>
-          <mesh position={[0, 0.3, 0]}>
-            <boxGeometry args={[0.8, 0.6, 0.8]} />
-            <meshStandardMaterial color="#f59e0b" />
-          </mesh>
-        </group>
-        {/* Output zone (right) */}
-        <group position={[1.5, 0, 0]}>
-          <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <ringGeometry args={[1.3, 1.5, 32]} />
-            <meshBasicMaterial color="#10b981" transparent opacity={0.4} />
-          </mesh>
-          <mesh position={[0, 0.3, 0]}>
-            <boxGeometry args={[0.8, 0.6, 0.8]} />
-            <meshStandardMaterial color="#10b981" />
-          </mesh>
-        </group>
       </group>
       
       {/* Ship It Zone (Sink) - Green */}
       <group position={[8, 0, 0]}>
-        <mesh ref={shipItRef} position={[0, 0.5, 0]} castShadow>
-          <boxGeometry args={[2, 1, 2]} />
-          <meshStandardMaterial color="#22c55e" />
-        </mesh>
+        <ShipItModel groupRef={shipItGroupRef} />
         {/* Interaction zone indicator */}
         <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[1.8, 2, 32]} />

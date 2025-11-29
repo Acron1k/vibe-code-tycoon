@@ -2,17 +2,17 @@
 
 **Статус:** 🚧 В разработке  
 **Начало:** 29 ноября 2025  
-**Последнее обновление:** 29 ноября 2025
+**Последнее обновление:** 29 ноября 2025 (17:55 UTC)
 
 ---
 
 ## Прогресс
 
 ```
-Общий прогресс: [░░░░░░░░░░░░░░░░░░░░] 0%
+Общий прогресс: [██████░░░░░░░░░░░░░░] 30%
 
-Фаза 0 - Подготовка:      [░░░░░░░░░░] 0%
-Фаза 1 - Core Loop:       [░░░░░░░░░░] 0%
+Фаза 0 - Подготовка:      [██████████] 100%
+Фаза 1 - Core Loop:       [█████████░] 90%
 Фаза 2 - Физика и Feel:   [░░░░░░░░░░] 0%
 Фаза 3 - Backend:         [░░░░░░░░░░] 0%
 Фаза 4 - Экономика и AI:  [░░░░░░░░░░] 0%
@@ -24,43 +24,43 @@
 ## Фаза 0: Инициализация Проекта
 
 ### 0.1 Структура и Инструменты
-- [ ] Инициализировать Git репозиторий
-- [ ] Создать базовую структуру monorepo
-- [ ] Настроить Bun workspace
-- [ ] Создать apps/client (Vite + React + TypeScript)
-- [ ] Создать apps/server (Hono + TypeScript)
-- [ ] Создать packages/shared (общие типы)
-- [ ] Настроить TypeScript конфиги
+- [x] Инициализировать Git репозиторий
+- [x] Создать базовую структуру monorepo
+- [x] Настроить Bun workspace
+- [x] Создать apps/client (Vite + React + TypeScript)
+- [x] Создать apps/server (Hono + TypeScript)
+- [x] Создать packages/shared (общие типы)
+- [x] Настроить TypeScript конфиги
 - [ ] Настроить ESLint + Prettier
-- [ ] Создать .gitignore
+- [x] Создать .gitignore
 - [ ] Первый коммит: "Initial project setup"
 
 ### 0.2 Docker окружение
-- [ ] Создать docker-compose.yml для dev
-- [ ] Настроить PostgreSQL контейнер
-- [ ] Настроить Redis контейнер
-- [ ] Проверить подключение к БД
-- [ ] Коммит: "Add Docker development environment"
+- [x] Создать docker-compose.yml для dev
+- [x] Настроить PostgreSQL контейнер
+- [x] Настроить Redis контейнер
+- [x] Проверить подключение к БД
+- [x] Коммит: "Add Docker development environment"
 
 ### 0.3 Базовые зависимости Client
-- [ ] Установить Three.js
-- [ ] Установить @react-three/fiber
-- [ ] Установить @react-three/drei
-- [ ] Установить Rapier.js (@dimforge/rapier3d-compat)
-- [ ] Установить bitECS
-- [ ] Установить Zustand
-- [ ] Установить Tailwind CSS
-- [ ] Проверить что dev server запускается
+- [x] Установить Three.js
+- [x] Установить @react-three/fiber
+- [x] Установить @react-three/drei
+- [x] Установить Rapier.js (@dimforge/rapier3d-compat)
+- [x] Установить bitECS
+- [x] Установить Zustand
+- [x] Установить Tailwind CSS
+- [x] Проверить что dev server запускается
 - [ ] Коммит: "Add client dependencies"
 
 ### 0.4 Базовые зависимости Server
-- [ ] Установить Hono
-- [ ] Установить Drizzle ORM + drizzle-kit
-- [ ] Установить postgres (драйвер)
-- [ ] Установить ioredis
-- [ ] Установить Zod
+- [x] Установить Hono
+- [x] Установить Drizzle ORM + drizzle-kit
+- [x] Установить postgres (драйвер)
+- [x] Установить ioredis
+- [x] Установить Zod
 - [ ] Установить better-auth
-- [ ] Проверить что server запускается
+- [x] Проверить что server запускается
 - [ ] Коммит: "Add server dependencies"
 
 ---
@@ -68,65 +68,65 @@
 ## Фаза 1: Core Game Loop (Прототип)
 
 ### 1.1 Базовая 3D сцена
-- [ ] Создать GameCanvas компонент (React Three Fiber)
-- [ ] Настроить изометрическую камеру (OrthographicCamera, 45°)
-- [ ] Добавить базовое освещение (AmbientLight + DirectionalLight)
-- [ ] Создать плоскость пола (PlaneGeometry)
-- [ ] Добавить сетку для ориентации (GridHelper)
-- [ ] Настроить camera controls (следование за игроком)
+- [x] Создать GameCanvas компонент (React Three Fiber)
+- [x] Настроить изометрическую камеру (OrthographicCamera, 45°)
+- [x] Добавить базовое освещение (AmbientLight + DirectionalLight)
+- [x] Создать плоскость пола (PlaneGeometry)
+- [x] Добавить сетку для ориентации (GridHelper)
+- [x] Настроить camera controls (следование за игроком)
 - [ ] Коммит: "Add basic 3D scene with isometric camera"
 
 ### 1.2 Персонаж игрока
-- [ ] Создать Player entity (bitECS)
-- [ ] Добавить компоненты: Position, Velocity, Player
-- [ ] Создать визуальную модель игрока (простой куб/капсула)
-- [ ] Реализовать MovementSystem
-- [ ] Настроить скорость и ускорение
+- [x] Создать Player entity (bitECS)
+- [x] Добавить компоненты: Position, Velocity, Player
+- [x] Создать визуальную модель игрока (простой куб/капсула)
+- [x] Реализовать MovementSystem
+- [x] Настроить скорость и ускорение
 - [ ] Коммит: "Add player entity with movement system"
 
 ### 1.3 Управление (Desktop)
-- [ ] Создать InputManager класс
-- [ ] Реализовать KeyboardInput (WASD + стрелки)
-- [ ] Связать input с MovementSystem
-- [ ] Нормализовать диагональное движение
+- [x] Создать InputManager класс
+- [x] Реализовать KeyboardInput (WASD + стрелки)
+- [x] Связать input с MovementSystem
+- [x] Нормализовать диагональное движение
 - [ ] Коммит: "Add keyboard input controls"
 
 ### 1.4 Игровые объекты - Source
-- [ ] Создать IdeaBoard entity
-- [ ] Добавить компонент Interactable
-- [ ] Создать визуальную модель (стол/доска)
-- [ ] Реализовать зону взаимодействия (trigger)
-- [ ] При входе в зону - генерировать ресурсы
+- [x] Создать IdeaBoard entity
+- [x] Добавить компонент Interactable
+- [x] Создать визуальную модель (стол/доска)
+- [x] Реализовать зону взаимодействия (trigger)
+- [x] При входе в зону - генерировать ресурсы
 - [ ] Коммит: "Add IdeaBoard (resource source)"
 
 ### 1.5 Ресурсы (Raw Prompts)
-- [ ] Создать ResourceCube entity
-- [ ] Добавить компоненты: Position, Stackable, ResourceType
-- [ ] Создать визуальную модель (серый куб)
-- [ ] Реализовать spawn логику
+- [x] Создать ResourceCube entity
+- [x] Добавить компоненты: Position, Stackable, ResourceType
+- [x] Создать визуальную модель (серый куб)
+- [x] Реализовать spawn логику
 - [ ] Object pooling для ресурсов
 - [ ] Коммит: "Add resource cubes"
 
 ### 1.6 Система стакинга (базовая)
-- [ ] Добавить Stack компонент к Player
-- [ ] Реализовать StackingSystem
-- [ ] Pickup: ресурс присоединяется к стеку
-- [ ] Визуальное отображение стека на спине
-- [ ] Ограничение емкости стека
+- [x] Добавить Stack компонент к Player
+- [x] Реализовать StackingSystem
+- [x] Pickup: ресурс присоединяется к стеку
+- [x] Визуальное отображение стека на спине
+- [x] Ограничение емкости стека
 - [ ] Коммит: "Add basic stacking system"
 
 ### 1.7 Игровые объекты - Sink
-- [ ] Создать ShipIt entity (зона деплоя)
-- [ ] Добавить trigger зону
-- [ ] При входе - забирать ресурсы из стека
-- [ ] Конвертировать в валюту ($VIBE)
+- [x] Создать ShipIt entity (зона деплоя)
+- [x] Добавить trigger зону
+- [x] При входе - забирать ресурсы из стека
+- [x] Конвертировать в валюту ($VIBE)
 - [ ] Коммит: "Add ShipIt zone (resource sink)"
 
 ### 1.8 Базовый Game Loop
-- [ ] Создать Engine класс с fixed timestep
-- [ ] Интегрировать все системы
-- [ ] Реализовать полный цикл: Source → Stack → Sink → $
-- [ ] Добавить простой HUD с валютой
+- [x] Создать Engine класс с fixed timestep
+- [x] Интегрировать все системы
+- [x] Реализовать полный цикл: Source → Stack → Sink → $
+- [x] Добавить простой HUD с валютой
 - [ ] Коммит: "Complete basic game loop"
 
 ---
@@ -421,6 +421,7 @@
 | Дата | Изменение | Коммит |
 |------|-----------|--------|
 | 29.11.2025 | Создание плана разработки | - |
+| 29.11.2025 | Фаза 0: Инициализация проекта (80%) | pending |
 
 ---
 

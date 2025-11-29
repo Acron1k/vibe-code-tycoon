@@ -5,6 +5,6 @@ export default defineConfig({
   out: './src/db/migrations',
   dialect: 'postgresql',
   dbCredentials: {
-    url: process.env.DATABASE_URL || 'postgres://vibe:vibe@localhost:5432/vibeagency',
+    url: process.env.DATABASE_URL!,
   },
 });

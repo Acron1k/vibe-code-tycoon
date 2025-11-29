@@ -22,6 +22,7 @@ interface GameState {
   // Stack
   stackCount: number;
   stackCapacity: number;
+  resourceType: number; // 0 = RawPrompt, 1 = CleanCode
   
   // Save state
   isDirty: boolean;
@@ -32,6 +33,7 @@ interface GameState {
   shipCode: (amount: number) => void;
   setStackCount: (count: number) => void;
   setStackCapacity: (capacity: number) => void;
+  setResourceType: (type: number) => void;
   
   // Upgrades
   purchaseUpgrade: (upgradeId: string) => boolean;
@@ -61,6 +63,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   unlockedZones: ['garage'],
   stackCount: 0,
   stackCapacity: 5,
+  resourceType: 0,
   isDirty: false,
   lastSaveAt: 0,
 
@@ -76,6 +79,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   setStackCount: (count) => set({ stackCount: count }),
   setStackCapacity: (capacity) => set({ stackCapacity: capacity }),
+  setResourceType: (type) => set({ resourceType: type }),
 
   purchaseUpgrade: (upgradeId) => {
     const state = get();

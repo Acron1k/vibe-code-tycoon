@@ -17,7 +17,7 @@ function formatNumber(value: number): string {
 }
 
 export function HUD() {
-  const { vibeCoins, stackCount, stackCapacity, currentLevel, isDirty, lastSaveAt, hireAgent, agents } = useGameStore();
+  const { vibeCoins, stackCount, stackCapacity, resourceType, currentLevel, isDirty, lastSaveAt, hireAgent, agents } = useGameStore();
   const { user, logout } = useAuthStore();
   const [showAuth, setShowAuth] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
@@ -40,11 +40,18 @@ export function HUD() {
               <span className="text-slate-400 text-xs">VIBE</span>
             </div>
             
-            <div className="bg-slate-800/90 backdrop-blur-sm rounded-xl px-4 py-2 flex items-center gap-2 border border-slate-700">
-              <span className="text-purple-400 text-xl">📦</span>
+            <div className={`bg-slate-800/90 backdrop-blur-sm rounded-xl px-4 py-2 flex items-center gap-2 border ${resourceType === 1 ? 'border-emerald-500' : 'border-slate-700'}`}>
+              <span className={`text-xl ${resourceType === 1 ? 'text-emerald-400' : 'text-purple-400'}`}>
+                {resourceType === 1 ? '💎' : '📦'}
+              </span>
               <span className="text-white font-mono text-lg">
                 {stackCount}/{stackCapacity}
               </span>
+              {stackCount > 0 && (
+                <span className={`text-xs ${resourceType === 1 ? 'text-emerald-400' : 'text-slate-400'}`}>
+                  {resourceType === 1 ? 'Code' : 'Prompts'}
+                </span>
+              )}
             </div>
             
             {/* Upgrades button */}

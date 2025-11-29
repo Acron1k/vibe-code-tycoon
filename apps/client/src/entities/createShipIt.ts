@@ -1,5 +1,5 @@
 import { addEntity, addComponent } from 'bitecs';
-import { Position, Interactable } from '../engine/components';
+import { Position, Interactable, InteractableType } from '../engine/components';
 import { GameWorld } from '../engine/World';
 
 export function createShipIt(world: GameWorld, x: number, z: number): number {
@@ -12,7 +12,7 @@ export function createShipIt(world: GameWorld, x: number, z: number): number {
   Position.y[eid] = 0;
   Position.z[eid] = z;
   
-  Interactable.type[eid] = 1; // Sink
+  Interactable.type[eid] = InteractableType.SHIP_IT;
   Interactable.isActive[eid] = 0;
   Interactable.cooldown[eid] = 0;
   Interactable.maxCooldown[eid] = 0.1;

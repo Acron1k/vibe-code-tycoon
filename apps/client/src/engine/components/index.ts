@@ -61,3 +61,28 @@ export const AgentState = {
   MOVING_TO_SINK: 3,
   DELIVERING: 4,
 } as const;
+
+// Server (LLM Processor) component
+export const Server = defineComponent({
+  inputQueue: Types.ui8,     // Raw Prompts waiting to be processed
+  outputQueue: Types.ui8,    // Clean Code ready to be picked up
+  maxQueue: Types.ui8,       // Max queue size
+  processingTime: Types.f32, // Time to process one item
+  processTimer: Types.f32,   // Current processing progress
+  isProcessing: Types.ui8,   // Is currently processing
+  level: Types.ui8,          // Server upgrade level (affects speed/capacity)
+});
+
+// Interactable types
+export const InteractableType = {
+  IDEA_BOARD: 0,
+  SERVER_INPUT: 1,
+  SERVER_OUTPUT: 2,
+  SHIP_IT: 3,
+} as const;
+
+// Resource types
+export const ResourceType = {
+  RAW_PROMPT: 0,
+  CLEAN_CODE: 1,
+} as const;

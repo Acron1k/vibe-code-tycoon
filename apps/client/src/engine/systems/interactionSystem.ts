@@ -1,5 +1,5 @@
 import { defineQuery, defineSystem } from 'bitecs';
-import { Position, Interactable, Player, Stack } from '../components';
+import { Position, Interactable, Player, Stack, InteractableType } from '../components';
 import { GameWorld } from '../World';
 
 const playerQuery = defineQuery([Position, Player, Stack]);
@@ -26,22 +26,24 @@ export const interactionSystem = defineSystem((world: GameWorld) => {
       if (dist < INTERACTION_RADIUS) {
         const type = Interactable.type[intEid];
         
-        // Type 0 = IdeaBoard (Source) - дает ресурсы
-        if (type === 0 && stackCount < stackCapacity) {
-          // Cooldown check
-          if (Interactable.cooldown[intEid] <= 0) {
-            Interactable.isActive[intEid] = 1;
-            // Signal to spawn resource (handled by spawnSystem)
-            world.spawnResource = true;
-            world.spawnForPlayer = playerEid;
-            Interactable.cooldown[intEid] = Interactable.maxCooldown[intEid];
+        // IdeaBoard (Source) - gives RawPrompts
+        if (type === InteractableType.IDEA_BOARD && stackCount < stackCapacity) {
+          // Only collect if not carrying CleanCode (or empty)
+          if (stackCount === 0 || world.playerResourceType === 0) {
+            // Cooldown check
+            if (Interactable.cooldown[intEid] <= 0) {
+              Interactable.isActive[intEid] = 1;
+              world.spawnResource = true;
+              world.spawnForPlayer = playerEid;
+              world.playerResourceType = 0; // Carrying RawPrompts
+              Interactable.cooldown[intEid] = Interactable.maxCooldown[intEid];
+            }
           }
         }
         
-        // Type 1 = ShipIt (Sink) - забирает ресурсы
-        if (type === 1 && stackCount > 0) {
+        // ShipIt (Sink) - takes resources and gives $VIBE
+        if (type === InteractableType.SHIP_IT && stackCount > 0) {
           Interactable.isActive[intEid] = 1;
-          // Signal to deliver resources
           world.deliverResources = true;
           world.deliverFromPlayer = playerEid;
         }

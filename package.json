@@ -1,0 +1,17 @@
+{
+  "name": "vibe-agency-tycoon",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev": "bun run --filter './apps/*' dev",
+    "dev:client": "bun run --filter './apps/client' dev",
+    "dev:server": "bun run --filter './apps/server' dev",
+    "build": "bun run --filter './apps/*' build",
+    "lint": "bun run --filter '*' lint",
+    "typecheck": "bun run --filter '*' typecheck",
+    "db:push": "bun run --filter './apps/server' db:push",
+    "db:migrate": "bun run --filter './apps/server' db:migrate",
+    "db:studio": "bun run --filter './apps/server' db:studio"
+  }
+}

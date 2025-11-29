@@ -1,4 +1,4 @@
-import { useRef, useEffect, useMemo } from 'react';
+import { useRef, useEffect, useMemo, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { inputManager } from '../input/InputManager';
@@ -6,9 +6,10 @@ import { createGameWorld } from '../engine/World';
 import { createPlayer } from '../entities/createPlayer';
 import { createIdeaBoard } from '../entities/createIdeaBoard';
 import { createShipIt } from '../entities/createShipIt';
-import { movementSystem, interactionSystem, stackSystem } from '../engine/systems';
+import { movementSystem, interactionSystem, stackSystem, wobbleSystem } from '../engine/systems';
 import { Position, Rotation, Stack } from '../engine/components';
 import { useGameStore } from '../store/gameStore';
+import { SparkleEffect } from './Particles';
 
 // Create world and entities once
 const world = createGameWorld();
@@ -23,6 +24,14 @@ export function GameScene() {
   const shipItRef = useRef<THREE.Mesh>(null);
   const { camera } = useThree();
   
+  // Smooth camera state
+  const cameraPos = useRef(new THREE.Vector3(10, 10, 10));
+  const cameraLookAt = useRef(new THREE.Vector3(0, 0, 0));
+  
+  // Particle effects state
+  const [pickupEffect, setPickupEffect] = useState(false);
+  const [deliverEffect, setDeliverEffect] = useState(false);
+  
   const { setStackCount, setStackCapacity, shipCode } = useGameStore();
 
   // Setup callbacks
@@ -30,9 +39,17 @@ export function GameScene() {
     world.onStackChange = (count, capacity) => {
       setStackCount(count);
       setStackCapacity(capacity);
+      // Trigger pickup effect
+      if (count > 0) {
+        setPickupEffect(true);
+        setTimeout(() => setPickupEffect(false), 300);
+      }
     };
     world.onDeliver = (amount) => {
       shipCode(amount);
+      // Trigger deliver effect
+      setDeliverEffect(true);
+      setTimeout(() => setDeliverEffect(false), 500);
     };
     
     // Initialize UI with current values
@@ -53,6 +70,7 @@ export function GameScene() {
     movementSystem(world);
     interactionSystem(world);
     stackSystem(world);
+    wobbleSystem(world);
     
     // Sync Three.js mesh with ECS
     if (playerRef.current) {
@@ -61,21 +79,41 @@ export function GameScene() {
       playerRef.current.position.z = Position.z[playerEid];
       playerRef.current.rotation.y = Rotation.y[playerEid];
       
-      // Camera follow
-      camera.position.x = Position.x[playerEid] + 10;
-      camera.position.z = Position.z[playerEid] + 10;
-      camera.lookAt(
-        Position.x[playerEid],
-        0,
-        Position.z[playerEid]
-      );
+      // Smooth camera follow (isometric best practice: follow position only)
+      const CAMERA_SMOOTHNESS = 0.08;
+      const CAMERA_OFFSET_X = 10;
+      const CAMERA_OFFSET_Y = 10;
+      const CAMERA_OFFSET_Z = 10;
+      
+      // Target is simply player position + fixed offset
+      const targetX = Position.x[playerEid] + CAMERA_OFFSET_X;
+      const targetZ = Position.z[playerEid] + CAMERA_OFFSET_Z;
+      
+      // Smooth interpolation (Lerp)
+      cameraPos.current.x += (targetX - cameraPos.current.x) * CAMERA_SMOOTHNESS;
+      cameraPos.current.y = CAMERA_OFFSET_Y; // Fixed height
+      cameraPos.current.z += (targetZ - cameraPos.current.z) * CAMERA_SMOOTHNESS;
+      camera.position.copy(cameraPos.current);
+      
+      // Look-at follows player with same smoothness
+      cameraLookAt.current.x += (Position.x[playerEid] - cameraLookAt.current.x) * CAMERA_SMOOTHNESS;
+      cameraLookAt.current.y = 0;
+      cameraLookAt.current.z += (Position.z[playerEid] - cameraLookAt.current.z) * CAMERA_SMOOTHNESS;
+      camera.lookAt(cameraLookAt.current);
     }
     
-    // Update stack visualization
+    // Update stack visualization with wobble
     if (stackRef.current) {
       const count = Stack.count[playerEid];
+      const wobble = world.stackWobble;
+      
       stackRef.current.children.forEach((child, i) => {
         child.visible = i < count;
+        if (i < count && wobble[i]) {
+          // Apply wobble offset
+          child.position.x = wobble[i].offsetX;
+          child.position.z = -0.3 + wobble[i].offsetZ;
+        }
       });
     }
     
@@ -176,7 +214,16 @@ export function GameScene() {
           <ringGeometry args={[1.8, 2, 32]} />
           <meshBasicMaterial color="#22c55e" transparent opacity={0.3} />
         </mesh>
+        {/* Deliver effect */}
+        {deliverEffect && <SparkleEffect position={[0, 1.5, 0]} color="#22c55e" scale={2} />}
       </group>
+      
+      {/* Pickup effect at IdeaBoard */}
+      {pickupEffect && (
+        <group position={[-5, 2, 0]}>
+          <SparkleEffect position={[0, 0, 0]} color="#a855f7" scale={1.5} />
+        </group>
+      )}
     </>
   );
 }

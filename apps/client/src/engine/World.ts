@@ -17,6 +17,8 @@ export interface GameWorld extends IWorld {
   // Callbacks
   onStackChange?: (count: number, capacity: number) => void;
   onDeliver?: (amount: number, reward: number) => void;
+  // Wobble data
+  stackWobble: { offsetX: number; offsetZ: number }[];
 }
 
 export function createGameWorld(): GameWorld {
@@ -36,6 +38,7 @@ export function createGameWorld(): GameWorld {
   world.spawnForPlayer = -1;
   world.deliverResources = false;
   world.deliverFromPlayer = -1;
+  world.stackWobble = [];
   
   return world;
 }

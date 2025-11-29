@@ -1,3 +1,8 @@
+// 45 degree rotation for isometric view
+const ISO_ANGLE = Math.PI / 4; // 45 degrees
+const COS_45 = Math.cos(ISO_ANGLE); // ~0.7071
+const SIN_45 = Math.sin(ISO_ANGLE); // ~0.7071
+
 export class InputManager {
   public direction = { x: 0, y: 0 };
   public interact = false;
@@ -9,6 +14,14 @@ export class InputManager {
   
   private readonly DEAD_ZONE = 10;
   private readonly MAX_DISTANCE = 60;
+  
+  // Transform input to isometric coordinates
+  private toIsometric(x: number, y: number): { x: number; y: number } {
+    return {
+      x: x * COS_45 - y * SIN_45,
+      y: x * SIN_45 + y * COS_45,
+    };
+  }
 
   constructor() {
     this.setupKeyboard();
@@ -57,8 +70,8 @@ export class InputManager {
 
   update() {
     // Reset direction
-    this.direction.x = 0;
-    this.direction.y = 0;
+    let rawX = 0;
+    let rawY = 0;
 
     // Touch input (priority)
     if (this.touchActive) {
@@ -70,24 +83,34 @@ export class InputManager {
         const clampedDistance = Math.min(distance, this.MAX_DISTANCE);
         const normalizedDistance = clampedDistance / this.MAX_DISTANCE;
         
-        this.direction.x = (dx / distance) * normalizedDistance;
-        this.direction.y = -(dy / distance) * normalizedDistance;
+        rawX = (dx / distance) * normalizedDistance;
+        rawY = -(dy / distance) * normalizedDistance;
       }
+      
+      // Apply isometric transformation
+      const iso = this.toIsometric(rawX, rawY);
+      this.direction.x = iso.x;
+      this.direction.y = iso.y;
       return;
     }
 
     // Keyboard input
-    if (this.keys.has('ArrowLeft') || this.keys.has('KeyA')) this.direction.x -= 1;
-    if (this.keys.has('ArrowRight') || this.keys.has('KeyD')) this.direction.x += 1;
-    if (this.keys.has('ArrowUp') || this.keys.has('KeyW')) this.direction.y += 1;
-    if (this.keys.has('ArrowDown') || this.keys.has('KeyS')) this.direction.y -= 1;
+    if (this.keys.has('ArrowLeft') || this.keys.has('KeyA')) rawX -= 1;
+    if (this.keys.has('ArrowRight') || this.keys.has('KeyD')) rawX += 1;
+    if (this.keys.has('ArrowUp') || this.keys.has('KeyW')) rawY += 1;
+    if (this.keys.has('ArrowDown') || this.keys.has('KeyS')) rawY -= 1;
 
     // Normalize diagonal
-    const length = Math.hypot(this.direction.x, this.direction.y);
+    const length = Math.hypot(rawX, rawY);
     if (length > 1) {
-      this.direction.x /= length;
-      this.direction.y /= length;
+      rawX /= length;
+      rawY /= length;
     }
+    
+    // Apply isometric transformation
+    const iso = this.toIsometric(rawX, rawY);
+    this.direction.x = iso.x;
+    this.direction.y = iso.y;
   }
 
   getJoystickPosition() {

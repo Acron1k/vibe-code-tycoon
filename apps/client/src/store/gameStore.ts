@@ -44,6 +44,9 @@ interface GameState {
   hireAgent: (agentType: string) => boolean;
   onAgentHired?: (agentType: string) => void;
   
+  // Zones
+  unlockZone: (zoneId: string) => boolean;
+  
   // Persistence
   loadProgress: () => Promise<void>;
   saveProgress: () => Promise<void>;
@@ -53,7 +56,7 @@ interface GameState {
 const AUTOSAVE_INTERVAL = 30000; // 30 seconds
 
 export const useGameStore = create<GameState>((set, get) => ({
-  vibeCoins: 0,
+  vibeCoins: 10000, // DEV: Starting coins for testing
   gpuCredits: 0,
   legacyCode: 0,
   currentLevel: 1,
@@ -149,6 +152,36 @@ export const useGameStore = create<GameState>((set, get) => ({
       state.onAgentHired(agentType);
     }
     
+    return true;
+  },
+
+  unlockZone: (zoneId) => {
+    const state = get();
+    
+    // Zone costs
+    const zoneCosts: Record<string, number> = {
+      storage: 10000,
+      meeting: 25000,
+      serverfarm: 50000,
+    };
+    
+    const cost = zoneCosts[zoneId];
+    if (!cost) return false;
+    
+    if (state.unlockedZones.includes(zoneId)) return false;
+    
+    if (state.vibeCoins < cost) {
+      soundManager.playError();
+      return false;
+    }
+    
+    set({
+      vibeCoins: state.vibeCoins - cost,
+      unlockedZones: [...state.unlockedZones, zoneId],
+      isDirty: true,
+    });
+    
+    soundManager.playLevelUp();
     return true;
   },
 

@@ -15,6 +15,7 @@ import { SparkleEffect } from './Particles';
 import { createAgent } from '../entities/createAgent';
 import { defineQuery } from 'bitecs';
 import { soundManager } from '../audio/SoundManager';
+import { Office } from './Office';
 
 // Preload GLB models
 useGLTF.preload('/assets/models/characters/player.glb');
@@ -236,7 +237,7 @@ export function GameScene() {
   const [deliverEffect, setDeliverEffect] = useState(false);
   const [isPlayerMoving, setIsPlayerMoving] = useState(false);
   
-  const { setStackCount, setStackCapacity, setResourceType, shipCode, resourceType } = useGameStore();
+  const { setStackCount, setStackCapacity, setResourceType, shipCode, resourceType, unlockedZones } = useGameStore();
 
   // Setup callbacks
   useEffect(() => {
@@ -455,37 +456,8 @@ export function GameScene() {
       {/* Agents */}
       <group ref={agentsRef} />
       
-      {/* Office Floor - Main area */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow>
-        <planeGeometry args={[30, 30]} />
-        <meshStandardMaterial color="#1e293b" roughness={0.8} metalness={0.1} />
-      </mesh>
-      
-      {/* Floor border/accent */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]}>
-        <ringGeometry args={[14, 15, 64]} />
-        <meshStandardMaterial color="#334155" roughness={0.9} />
-      </mesh>
-      
-      {/* Outer floor */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.03, 0]} receiveShadow>
-        <planeGeometry args={[60, 60]} />
-        <meshStandardMaterial color="#0f172a" roughness={1} />
-      </mesh>
-      
-      {/* Subtle grid overlay */}
-      <gridHelper args={[30, 30, '#475569', '#334155']} position={[0, 0.01, 0]} />
-      
-      {/* Decorative floor lights */}
-      {[[-12, -12], [12, -12], [-12, 12], [12, 12]].map(([x, z], i) => (
-        <group key={i} position={[x, 0, z]}>
-          <pointLight intensity={0.3} color="#8b5cf6" distance={8} />
-          <mesh position={[0, 0.05, 0]}>
-            <cylinderGeometry args={[0.3, 0.3, 0.1, 16]} />
-            <meshStandardMaterial color="#8b5cf6" emissive="#8b5cf6" emissiveIntensity={0.5} />
-          </mesh>
-        </group>
-      ))}
+      {/* Office Environment */}
+      <Office unlockedZones={unlockedZones} />
       
       {/* Idea Board (Source) - Purple */}
       <group position={[-5, 0, 0]}>
@@ -575,33 +547,6 @@ export function GameScene() {
         {/* Deliver effect */}
         {deliverEffect && <SparkleEffect position={[0, 1.5, 0]} color="#22c55e" scale={2} />}
       </group>
-      
-      {/* Office decorations - desks */}
-      {[[-10, 5], [10, 5], [-10, -8], [10, -8]].map(([x, z], i) => (
-        <group key={`desk-${i}`} position={[x, 0, z]}>
-          {/* Simple desk */}
-          <mesh position={[0, 0.4, 0]} castShadow>
-            <boxGeometry args={[2, 0.1, 1]} />
-            <meshStandardMaterial color="#475569" roughness={0.6} />
-          </mesh>
-          {/* Desk legs */}
-          {[[-0.8, -0.4], [0.8, -0.4], [-0.8, 0.4], [0.8, 0.4]].map(([lx, lz], j) => (
-            <mesh key={j} position={[lx, 0.2, lz]} castShadow>
-              <boxGeometry args={[0.1, 0.4, 0.1]} />
-              <meshStandardMaterial color="#334155" />
-            </mesh>
-          ))}
-          {/* Monitor */}
-          <mesh position={[0, 0.8, -0.2]} castShadow>
-            <boxGeometry args={[0.8, 0.5, 0.05]} />
-            <meshStandardMaterial color="#1e293b" />
-          </mesh>
-          <mesh position={[0, 0.8, -0.17]}>
-            <planeGeometry args={[0.7, 0.4]} />
-            <meshBasicMaterial color="#0ea5e9" />
-          </mesh>
-        </group>
-      ))}
       
       {/* Pickup effect at IdeaBoard */}
       {pickupEffect && (

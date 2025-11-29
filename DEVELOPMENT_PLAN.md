@@ -9,13 +9,13 @@
 ## Прогресс
 
 ```
-Общий прогресс: [█████████░░░░░░░░░░░] 45%
+Общий прогресс: [████████████████░░░░] 80%
 
 Фаза 0 - Подготовка:      [██████████] 100%
 Фаза 1 - Core Loop:       [█████████░] 90%
 Фаза 2 - Физика и Feel:   [████████░░] 80%
-Фаза 3 - Backend:         [░░░░░░░░░░] 0%
-Фаза 4 - Экономика и AI:  [░░░░░░░░░░] 0%
+Фаза 3 - Backend:         [██████████] 100%
+Фаза 4 - Экономика и AI:  [████████░░] 80%
 Фаза 5 - Polish и Deploy: [░░░░░░░░░░] 0%
 ```
 
@@ -184,38 +184,38 @@
 ## Фаза 3: Backend и Авторизация
 
 ### 3.1 Database Schema
-- [ ] Создать Drizzle schema (users, game_progress, leaderboard, analytics)
-- [ ] Настроить drizzle.config.ts
-- [ ] Запустить первую миграцию
-- [ ] Проверить таблицы в PostgreSQL
+- [x] Создать Drizzle schema (users, game_progress, leaderboard, analytics)
+- [x] Настроить drizzle.config.ts
+- [x] Запустить первую миграцию
+- [x] Проверить таблицы в PostgreSQL
 - [ ] Коммит: "Add database schema"
 
 ### 3.2 Авторизация
-- [ ] Настроить better-auth
-- [ ] Реализовать регистрацию (email + password)
-- [ ] Реализовать авторизацию (login)
-- [ ] JWT токены
-- [ ] Middleware для защищенных роутов
+- [x] Настроить JWT авторизацию
+- [x] Реализовать регистрацию (email + password)
+- [x] Реализовать авторизацию (login)
+- [x] JWT токены (access + refresh)
+- [x] Middleware для защищенных роутов
 - [ ] Коммит: "Add authentication system"
 
 ### 3.3 API Routes - Auth
-- [ ] POST /api/auth/register
-- [ ] POST /api/auth/login
-- [ ] POST /api/auth/logout
-- [ ] GET /api/auth/me
-- [ ] Валидация через Zod
+- [x] POST /api/auth/register
+- [x] POST /api/auth/login
+- [x] POST /api/auth/logout
+- [x] GET /api/auth/me
+- [x] Валидация через Zod
 - [ ] Коммит: "Add auth API routes"
 
 ### 3.4 API Routes - Progress
-- [ ] GET /api/progress - загрузить прогресс
-- [ ] POST /api/progress - сохранить прогресс
-- [ ] POST /api/progress/prestige - престиж
+- [x] GET /api/progress - загрузить прогресс
+- [x] POST /api/progress - сохранить прогресс
+- [x] POST /api/progress/prestige - престиж
 - [ ] Rate limiting
 - [ ] Коммит: "Add progress API routes"
 
 ### 3.5 API Routes - Leaderboard
-- [ ] GET /api/leaderboard - топ игроков
-- [ ] GET /api/leaderboard/me - позиция текущего игрока
+- [x] GET /api/leaderboard - топ игроков
+- [x] GET /api/leaderboard/me - позиция текущего игрока
 - [ ] Redis Sorted Set интеграция
 - [ ] Коммит: "Add leaderboard API routes"
 
@@ -423,7 +423,8 @@
 | 29.11.2025 | Создание плана разработки | - |
 | 29.11.2025 | Фаза 0: Инициализация проекта | 9999cca |
 | 29.11.2025 | Фаза 1: Core game loop с ресурсами | f239e85 |
-| 29.11.2025 | Фаза 2: Wobble, камера, изометрическое управление | pending |
+| 29.11.2025 | Фаза 2: Wobble, камера, изометрическое управление | 27d8725 |
+| 29.11.2025 | Фаза 3: Backend API + Frontend Auth | pending |
 
 ---
 

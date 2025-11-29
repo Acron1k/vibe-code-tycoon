@@ -42,3 +42,22 @@ export const Interactable = defineComponent({
 export const MeshRef = defineComponent({
   id: Types.ui32, // Reference to Three.js mesh
 });
+
+// AI Agent component
+export const Agent = defineComponent({
+  type: Types.ui8,      // 0 = Junior, 1 = Senior, 2 = Lead, 3 = Architect
+  state: Types.ui8,     // FSM state: 0 = Idle, 1 = MovingToSource, 2 = Collecting, 3 = MovingToSink, 4 = Delivering
+  speed: Types.f32,
+  targetX: Types.f32,
+  targetZ: Types.f32,
+  waitTimer: Types.f32, // Timer for collection/delivery
+});
+
+// Agent FSM States
+export const AgentState = {
+  IDLE: 0,
+  MOVING_TO_SOURCE: 1,
+  COLLECTING: 2,
+  MOVING_TO_SINK: 3,
+  DELIVERING: 4,
+} as const;

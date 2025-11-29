@@ -2,6 +2,7 @@ import { defineQuery, defineSystem } from 'bitecs';
 import { Position, Player, Stack } from '../components';
 import { GameWorld } from '../World';
 import { GAME_CONSTANTS } from '@vibe/shared';
+import { useGameStore } from '../../store/gameStore';
 
 const playerQuery = defineQuery([Position, Player, Stack]);
 
@@ -35,8 +36,9 @@ export const stackSystem = defineSystem((world: GameWorld) => {
         const delivered = currentCount;
         Stack.count[playerEid] = 0;
         
-        // Calculate reward
-        const reward = delivered * GAME_CONSTANTS.BASE_VIBE_PER_CODE;
+        // Calculate reward with vibe multiplier upgrade
+        const vibeMultiplier = useGameStore.getState().getUpgradeEffect('vibeMultiplier');
+        const reward = Math.floor(delivered * GAME_CONSTANTS.BASE_VIBE_PER_CODE * vibeMultiplier);
         
         // Notify UI
         if (world.onDeliver) {

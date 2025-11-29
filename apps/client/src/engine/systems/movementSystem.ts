@@ -1,6 +1,7 @@
 import { defineQuery, defineSystem } from 'bitecs';
 import { Position, Velocity, Player, Rotation } from '../components';
 import { GameWorld } from '../World';
+import { useGameStore } from '../../store/gameStore';
 
 const playerQuery = defineQuery([Position, Velocity, Player, Rotation]);
 
@@ -8,10 +9,14 @@ export const movementSystem = defineSystem((world: GameWorld) => {
   const { direction } = world.input;
   const dt = world.time.delta;
   
+  // Get speed multiplier from upgrades
+  const speedMultiplier = useGameStore.getState().getUpgradeEffect('moveSpeed');
+  
   const entities = playerQuery(world);
   
   for (const eid of entities) {
-    const speed = Player.speed[eid];
+    const baseSpeed = Player.speed[eid];
+    const speed = baseSpeed * speedMultiplier;
     
     // Set velocity based on input
     Velocity.x[eid] = direction.x * speed;

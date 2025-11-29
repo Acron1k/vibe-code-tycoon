@@ -6,10 +6,12 @@ import { createGameWorld } from '../engine/World';
 import { createPlayer } from '../entities/createPlayer';
 import { createIdeaBoard } from '../entities/createIdeaBoard';
 import { createShipIt } from '../entities/createShipIt';
-import { movementSystem, interactionSystem, stackSystem, wobbleSystem } from '../engine/systems';
-import { Position, Rotation, Stack } from '../engine/components';
+import { movementSystem, interactionSystem, stackSystem, wobbleSystem, agentSystem } from '../engine/systems';
+import { Position, Rotation, Stack, Agent } from '../engine/components';
 import { useGameStore } from '../store/gameStore';
 import { SparkleEffect } from './Particles';
+import { createAgent } from '../entities/createAgent';
+import { defineQuery } from 'bitecs';
 
 // Create world and entities once
 const world = createGameWorld();
@@ -17,11 +19,17 @@ const playerEid = createPlayer(world);
 createIdeaBoard(world, -5, 0);
 createShipIt(world, 5, 0);
 
+// Agent tracking
+const agentQuery = defineQuery([Position, Agent, Stack, Rotation]);
+const agentMeshes = new Map<number, THREE.Group>();
+const AGENT_COLORS = ['#64748b', '#8b5cf6', '#f59e0b', '#ef4444'];
+
 export function GameScene() {
   const playerRef = useRef<THREE.Group>(null);
   const stackRef = useRef<THREE.Group>(null);
   const ideaBoardRef = useRef<THREE.Mesh>(null);
   const shipItRef = useRef<THREE.Mesh>(null);
+  const agentsRef = useRef<THREE.Group>(null);
   const { camera } = useThree();
   
   // Smooth camera state
@@ -55,6 +63,19 @@ export function GameScene() {
     // Initialize UI with current values
     setStackCount(Stack.count[playerEid]);
     setStackCapacity(Stack.capacity[playerEid]);
+    
+    // Setup agent hiring callback
+    useGameStore.setState({
+      onAgentHired: (agentType: string) => {
+        const angle = Math.random() * Math.PI * 2;
+        const radius = 2 + Math.random() * 2;
+        createAgent(world, {
+          type: agentType as 'junior' | 'senior' | 'lead' | 'architect',
+          x: Math.cos(angle) * radius,
+          z: Math.sin(angle) * radius,
+        });
+      },
+    });
   }, []);
   
   // Game loop
@@ -71,6 +92,7 @@ export function GameScene() {
     interactionSystem(world);
     stackSystem(world);
     wobbleSystem(world);
+    agentSystem(world);
     
     // Sync Three.js mesh with ECS
     if (playerRef.current) {
@@ -115,6 +137,35 @@ export function GameScene() {
           child.position.z = -0.3 + wobble[i].offsetZ;
         }
       });
+    }
+    
+    // Sync agent meshes
+    if (agentsRef.current) {
+      const agentEids = agentQuery(world);
+      for (const eid of agentEids) {
+        if (!agentMeshes.has(eid)) {
+          // Create mesh for new agent
+          const agentType = Agent.type[eid];
+          const group = new THREE.Group();
+          const bodyGeom = new THREE.CapsuleGeometry(0.25, 0.4, 8, 16);
+          const bodyMat = new THREE.MeshStandardMaterial({ color: AGENT_COLORS[agentType] });
+          const body = new THREE.Mesh(bodyGeom, bodyMat);
+          body.castShadow = true;
+          group.add(body);
+          const hatGeom = new THREE.ConeGeometry(0.1, 0.2, 8);
+          const hatMat = new THREE.MeshStandardMaterial({ color: '#22d3ee' });
+          const hat = new THREE.Mesh(hatGeom, hatMat);
+          hat.position.y = 0.5;
+          group.add(hat);
+          agentMeshes.set(eid, group);
+          agentsRef.current.add(group);
+        }
+        const mesh = agentMeshes.get(eid);
+        if (mesh) {
+          mesh.position.set(Position.x[eid], 0.5, Position.z[eid]);
+          mesh.rotation.y = Rotation.y[eid];
+        }
+      }
     }
     
     // Visual feedback for interaction zones
@@ -175,6 +226,9 @@ export function GameScene() {
           {stackItems}
         </group>
       </group>
+      
+      {/* Agents */}
+      <group ref={agentsRef} />
       
       {/* Floor */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>

@@ -4,6 +4,8 @@ import { useAuthStore } from '../../store/authStore';
 import { AuthModal } from './AuthModal';
 import { UpgradePanel } from './UpgradePanel';
 import { AgentPanel } from './AgentPanel';
+import { ZonePanel } from './ZonePanel';
+import { ToastContainer } from './Toast';
 
 function formatNumber(value: number): string {
   if (value < 1000) return Math.floor(value).toString();
@@ -17,12 +19,13 @@ function formatNumber(value: number): string {
 }
 
 export function HUD() {
-  const { vibeCoins, stackCount, stackCapacity, resourceType, currentLevel, isDirty, lastSaveAt, hireAgent, agents } = useGameStore();
+  const { vibeCoins, stackCount, stackCapacity, resourceType, currentLevel, isDirty, lastSaveAt, hireAgent, agents, unlockedZones } = useGameStore();
   const { user, logout } = useAuthStore();
   const [showAuth, setShowAuth] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showUpgrades, setShowUpgrades] = useState(false);
   const [showAgents, setShowAgents] = useState(false);
+  const [showZones, setShowZones] = useState(false);
 
   const timeSinceSave = lastSaveAt ? Math.floor((Date.now() - lastSaveAt) / 1000) : null;
 
@@ -57,7 +60,7 @@ export function HUD() {
             {/* Upgrades button */}
             <button
               onClick={() => setShowUpgrades(true)}
-              className="pointer-events-auto bg-purple-600/90 hover:bg-purple-500 backdrop-blur-sm rounded-xl px-4 py-2 flex items-center gap-2 border border-purple-500/50 transition-colors"
+              className="pointer-events-auto bg-purple-600/90 hover:bg-purple-500 backdrop-blur-sm rounded-xl px-4 py-2 flex items-center gap-2 border border-purple-500/50 transition-all duration-200 hover:scale-105 active:scale-95"
             >
               <span className="text-xl">⬆️</span>
               <span className="text-white font-semibold text-sm">Upgrades</span>
@@ -66,10 +69,19 @@ export function HUD() {
             {/* Agents button */}
             <button
               onClick={() => setShowAgents(true)}
-              className="pointer-events-auto bg-green-600/90 hover:bg-green-500 backdrop-blur-sm rounded-xl px-4 py-2 flex items-center gap-2 border border-green-500/50 transition-colors"
+              className="pointer-events-auto bg-green-600/90 hover:bg-green-500 backdrop-blur-sm rounded-xl px-4 py-2 flex items-center gap-2 border border-green-500/50 transition-all duration-200 hover:scale-105 active:scale-95"
             >
               <span className="text-xl">🤖</span>
               <span className="text-white font-semibold text-sm">Agents ({agents.length})</span>
+            </button>
+
+            {/* Zones button */}
+            <button
+              onClick={() => setShowZones(true)}
+              className="pointer-events-auto bg-amber-600/90 hover:bg-amber-500 backdrop-blur-sm rounded-xl px-4 py-2 flex items-center gap-2 border border-amber-500/50 transition-all duration-200 hover:scale-105 active:scale-95"
+            >
+              <span className="text-xl">🏢</span>
+              <span className="text-white font-semibold text-sm">Zones ({unlockedZones.length}/4)</span>
             </button>
           </div>
 
@@ -167,6 +179,12 @@ export function HUD() {
           hireAgent(type);
         }}
       />
+
+      {/* Zones Panel */}
+      <ZonePanel isOpen={showZones} onClose={() => setShowZones(false)} />
+
+      {/* Toast Container */}
+      <ToastContainer />
     </>
   );
 }

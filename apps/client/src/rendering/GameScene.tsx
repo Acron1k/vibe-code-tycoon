@@ -18,7 +18,8 @@ import { soundManager } from '../audio/SoundManager';
 import { Office } from './Office';
 
 // Preload GLB models
-useGLTF.preload('/assets/models/characters/player.glb');
+useGLTF.preload('/assets/models/characters/player-animated.glb');
+useGLTF.preload('/assets/models/characters/agents/senior.glb');
 useGLTF.preload('/assets/models/stations/idea-board.glb');
 useGLTF.preload('/assets/models/stations/ship-it.glb');
 useGLTF.preload('/assets/models/stations/llm-server.glb');
@@ -34,16 +35,84 @@ createServer(world, { x: 0, z: -5, level: 1 });
 
 // Agent tracking
 const agentQuery = defineQuery([Position, Agent, Stack, Rotation]);
-const agentMeshes = new Map<number, THREE.Group>();
-const AGENT_COLORS = ['#64748b', '#8b5cf6', '#f59e0b', '#ef4444'];
+const AGENT_COLORS: Record<number, string> = {
+  0: '#64748b', // Junior - gray
+  1: '#8b5cf6', // Senior - purple
+  2: '#f59e0b', // Lead - amber
+  3: '#ef4444', // Architect - red
+};
+
+// Agent model component using GLB
+function AgentModel({ eid }: { eid: number }) {
+  const { scene } = useGLTF('/assets/models/characters/agents/senior.glb');
+  const groupRef = useRef<THREE.Group>(null);
+  const agentType = Agent.type[eid];
+  const color = AGENT_COLORS[agentType] || '#64748b';
+  
+  const clonedScene = useMemo(() => {
+    const clone = scene.clone();
+    clone.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+        // Apply color tint based on agent type
+        if (child.material instanceof THREE.MeshStandardMaterial) {
+          child.material = child.material.clone();
+          child.material.color.set(color);
+        }
+      }
+    });
+    return clone;
+  }, [scene, color]);
+  
+  useFrame(() => {
+    if (groupRef.current) {
+      groupRef.current.position.set(Position.x[eid], 0, Position.z[eid]);
+      groupRef.current.rotation.y = Rotation.y[eid];
+    }
+  });
+  
+  return (
+    <group ref={groupRef}>
+      <primitive object={clonedScene} scale={4} />
+      {/* Type indicator ring */}
+      <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[0.4, 0.5, 16]} />
+        <meshBasicMaterial color={color} transparent opacity={0.6} />
+      </mesh>
+    </group>
+  );
+}
+
+// Agents renderer component
+function AgentsRenderer({ world: gameWorld }: { world: typeof world }) {
+  const [agentEids, setAgentEids] = useState<number[]>([]);
+  
+  useFrame(() => {
+    const currentEids = agentQuery(gameWorld);
+    // Update only if changed
+    if (currentEids.length !== agentEids.length || !currentEids.every((eid, i) => eid === agentEids[i])) {
+      setAgentEids([...currentEids]);
+    }
+  });
+  
+  return (
+    <>
+      {agentEids.map(eid => (
+        <AgentModel key={eid} eid={eid} />
+      ))}
+    </>
+  );
+}
 
 // Player model component
 function PlayerModel({ stackRef, resourceType, isMoving }: { stackRef: React.RefObject<THREE.Group>; resourceType: number; isMoving: boolean }) {
-  const { scene, animations } = useGLTF('/assets/models/characters/player.glb');
+  const { scene, animations } = useGLTF('/assets/models/characters/player-animated.glb');
   const { scene: rawPromptScene } = useGLTF('/assets/models/resources/raw-prompt.glb');
   const { scene: cleanCodeScene } = useGLTF('/assets/models/resources/clean-code.glb');
   const mixerRef = useRef<THREE.AnimationMixer | null>(null);
   const actionsRef = useRef<Record<string, THREE.AnimationAction>>({});
+  const currentActionRef = useRef<string | null>(null);
   
   const clonedScene = useMemo(() => {
     const clone = scene.clone();
@@ -65,6 +134,13 @@ function PlayerModel({ stackRef, resourceType, isMoving }: { stackRef: React.Ref
         actionsRef.current[clip.name] = action;
       });
       console.log('Available animations:', animations.map(a => a.name));
+      
+      // Start with idle animation
+      const idleAction = actionsRef.current['idle'] || actionsRef.current['Breathing Idle'];
+      if (idleAction) {
+        idleAction.play();
+        currentActionRef.current = 'idle';
+      }
     }
     return () => {
       mixerRef.current?.stopAllAction();
@@ -74,27 +150,24 @@ function PlayerModel({ stackRef, resourceType, isMoving }: { stackRef: React.Ref
   // Play animations based on state
   useEffect(() => {
     const actions = actionsRef.current;
-    const actionNames = Object.keys(actions);
-    if (actionNames.length === 0) return;
+    if (Object.keys(actions).length === 0) return;
     
-    // Try to find walk/run/idle animations
-    const walkAction = actions['walk'] || actions['Walk'] || actions['run'] || actions['Run'] || actions['walking'] || actions['running'];
-    const idleAction = actions['idle'] || actions['Idle'] || actions['stand'] || actions['Stand'];
+    // Find walk and idle animations (matching player-animated.glb names)
+    const walkAction = actions['walking'] || actions['Pistol Run'] || actions['walk'] || actions['run'];
+    const idleAction = actions['idle'] || actions['Breathing Idle'];
     
-    if (isMoving && walkAction) {
-      walkAction.reset().fadeIn(0.2).play();
-      idleAction?.fadeOut(0.2);
-    } else if (!isMoving && idleAction) {
-      idleAction.reset().fadeIn(0.2).play();
-      walkAction?.fadeOut(0.2);
-    } else if (actionNames.length > 0) {
-      // Fallback: play first animation if moving
-      const firstAction = actions[actionNames[0]];
-      if (isMoving) {
-        firstAction.reset().fadeIn(0.2).play();
-      } else {
-        firstAction.fadeOut(0.2);
-      }
+    const targetAction = isMoving ? walkAction : idleAction;
+    const targetName = isMoving ? 'walk' : 'idle';
+    
+    if (targetAction && currentActionRef.current !== targetName) {
+      // Crossfade to new animation
+      Object.values(actions).forEach(action => {
+        if (action !== targetAction) {
+          action.fadeOut(0.2);
+        }
+      });
+      targetAction.reset().fadeIn(0.2).play();
+      currentActionRef.current = targetName;
     }
   }, [isMoving]);
 
@@ -225,7 +298,6 @@ export function GameScene() {
   const ideaBoardGroupRef = useRef<THREE.Group>(null!);
   const shipItGroupRef = useRef<THREE.Group>(null!);
   const serverGroupRef = useRef<THREE.Group>(null!);
-  const agentsRef = useRef<THREE.Group>(null);
   const { camera } = useThree();
   
   // Smooth camera state
@@ -344,34 +416,6 @@ export function GameScene() {
       });
     }
     
-    // Sync agent meshes
-    if (agentsRef.current) {
-      const agentEids = agentQuery(world);
-      for (const eid of agentEids) {
-        if (!agentMeshes.has(eid)) {
-          // Create mesh for new agent
-          const agentType = Agent.type[eid];
-          const group = new THREE.Group();
-          const bodyGeom = new THREE.CapsuleGeometry(0.25, 0.4, 8, 16);
-          const bodyMat = new THREE.MeshStandardMaterial({ color: AGENT_COLORS[agentType] });
-          const body = new THREE.Mesh(bodyGeom, bodyMat);
-          body.castShadow = true;
-          group.add(body);
-          const hatGeom = new THREE.ConeGeometry(0.1, 0.2, 8);
-          const hatMat = new THREE.MeshStandardMaterial({ color: '#22d3ee' });
-          const hat = new THREE.Mesh(hatGeom, hatMat);
-          hat.position.y = 0.5;
-          group.add(hat);
-          agentMeshes.set(eid, group);
-          agentsRef.current.add(group);
-        }
-        const mesh = agentMeshes.get(eid);
-        if (mesh) {
-          mesh.position.set(Position.x[eid], 0.5, Position.z[eid]);
-          mesh.rotation.y = Rotation.y[eid];
-        }
-      }
-    }
     
     // Visual feedback for interaction zones
     if (ideaBoardGroupRef.current) {
@@ -454,7 +498,7 @@ export function GameScene() {
       </group>
       
       {/* Agents */}
-      <group ref={agentsRef} />
+      <AgentsRenderer world={world} />
       
       {/* Office Environment */}
       <Office unlockedZones={unlockedZones} />

@@ -178,6 +178,145 @@ function WaterCooler({ position }: { position: [number, number, number] }) {
   );
 }
 
+// Storage shelf with boxes
+function StorageShelf({ position }: { position: [number, number, number] }) {
+  return (
+    <group position={position}>
+      {/* Shelf frame */}
+      <mesh position={[0, 1, 0]} castShadow>
+        <boxGeometry args={[2, 2, 0.5]} />
+        <meshStandardMaterial color="#78716c" roughness={0.9} />
+      </mesh>
+      {/* Shelves */}
+      {[0.3, 1, 1.7].map((y, i) => (
+        <mesh key={i} position={[0, y, 0]} castShadow>
+          <boxGeometry args={[1.9, 0.05, 0.45]} />
+          <meshStandardMaterial color="#57534e" roughness={0.8} />
+        </mesh>
+      ))}
+      {/* Boxes */}
+      {[
+        [0.5, 0.5, 0, '#f59e0b'],
+        [-0.5, 0.5, 0, '#3b82f6'],
+        [0, 1.2, 0, '#22c55e'],
+        [0.6, 1.2, 0, '#ef4444'],
+        [-0.3, 1.9, 0, '#8b5cf6'],
+      ].map(([x, y, z, color], i) => (
+        <mesh key={i} position={[x as number, y as number, z as number]} castShadow>
+          <boxGeometry args={[0.35, 0.3, 0.3]} />
+          <meshStandardMaterial color={color as string} roughness={0.7} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+// Meeting table
+function MeetingTable({ position }: { position: [number, number, number] }) {
+  return (
+    <group position={position}>
+      {/* Table top */}
+      <mesh position={[0, 0.75, 0]} castShadow>
+        <boxGeometry args={[3, 0.1, 1.5]} />
+        <meshStandardMaterial color="#1e293b" roughness={0.3} metalness={0.3} />
+      </mesh>
+      {/* Legs */}
+      {[[-1.3, -0.6], [1.3, -0.6], [-1.3, 0.6], [1.3, 0.6]].map(([x, z], i) => (
+        <mesh key={i} position={[x, 0.35, z]} castShadow>
+          <cylinderGeometry args={[0.05, 0.05, 0.7, 8]} />
+          <meshStandardMaterial color="#71717a" metalness={0.8} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+// Office chair
+function OfficeChair({ position, rotation = 0 }: { position: [number, number, number]; rotation?: number }) {
+  return (
+    <group position={position} rotation={[0, rotation, 0]}>
+      {/* Seat */}
+      <mesh position={[0, 0.45, 0]} castShadow>
+        <boxGeometry args={[0.5, 0.1, 0.5]} />
+        <meshStandardMaterial color="#3b82f6" roughness={0.8} />
+      </mesh>
+      {/* Back */}
+      <mesh position={[0, 0.8, -0.2]} castShadow>
+        <boxGeometry args={[0.5, 0.6, 0.08]} />
+        <meshStandardMaterial color="#2563eb" roughness={0.8} />
+      </mesh>
+      {/* Base */}
+      <mesh position={[0, 0.2, 0]} castShadow>
+        <cylinderGeometry args={[0.25, 0.25, 0.1, 12]} />
+        <meshStandardMaterial color="#27272a" metalness={0.7} />
+      </mesh>
+      {/* Pole */}
+      <mesh position={[0, 0.3, 0]} castShadow>
+        <cylinderGeometry args={[0.03, 0.03, 0.2, 8]} />
+        <meshStandardMaterial color="#52525b" metalness={0.8} />
+      </mesh>
+    </group>
+  );
+}
+
+// Whiteboard
+function Whiteboard({ position }: { position: [number, number, number] }) {
+  return (
+    <group position={position}>
+      {/* Frame */}
+      <mesh position={[0, 1.5, 0]} castShadow>
+        <boxGeometry args={[2.5, 1.5, 0.1]} />
+        <meshStandardMaterial color="#e5e7eb" roughness={0.3} />
+      </mesh>
+      {/* Board surface */}
+      <mesh position={[0, 1.5, 0.06]}>
+        <planeGeometry args={[2.3, 1.3]} />
+        <meshStandardMaterial color="#f8fafc" roughness={0.1} />
+      </mesh>
+      {/* Marker tray */}
+      <mesh position={[0, 0.7, 0.1]} castShadow>
+        <boxGeometry args={[1.5, 0.1, 0.15]} />
+        <meshStandardMaterial color="#a1a1aa" metalness={0.5} />
+      </mesh>
+    </group>
+  );
+}
+
+// Server rack
+function ServerRack({ position }: { position: [number, number, number] }) {
+  return (
+    <group position={position}>
+      {/* Rack frame */}
+      <mesh position={[0, 1, 0]} castShadow>
+        <boxGeometry args={[0.8, 2, 0.6]} />
+        <meshStandardMaterial color="#1e293b" roughness={0.5} metalness={0.3} />
+      </mesh>
+      {/* Server units */}
+      {[0.3, 0.6, 0.9, 1.2, 1.5].map((y, i) => (
+        <group key={i}>
+          <mesh position={[0, y, 0.31]} castShadow>
+            <boxGeometry args={[0.7, 0.2, 0.02]} />
+            <meshStandardMaterial color="#27272a" metalness={0.6} />
+          </mesh>
+          {/* LEDs */}
+          {[-0.25, -0.1, 0.05, 0.2].map((x, j) => (
+            <mesh key={j} position={[x, y, 0.33]}>
+              <sphereGeometry args={[0.02, 8, 8]} />
+              <meshStandardMaterial 
+                color={j % 2 === 0 ? '#22c55e' : '#3b82f6'} 
+                emissive={j % 2 === 0 ? '#22c55e' : '#3b82f6'} 
+                emissiveIntensity={2} 
+              />
+            </mesh>
+          ))}
+        </group>
+      ))}
+      {/* Blinking status light */}
+      <pointLight position={[0, 1.7, 0.4]} intensity={0.3} color="#22c55e" distance={2} />
+    </group>
+  );
+}
+
 export function Office({ unlockedZones }: { unlockedZones: string[] }) {
   // Main office floor with procedural pattern
   const floorTexture = useMemo(() => {
@@ -252,6 +391,16 @@ export function Office({ unlockedZones }: { unlockedZones: string[] }) {
         {!unlockedZones.includes('storage') && (
           <Wall start={[-4, -5]} end={[-4, 5]} height={3} />
         )}
+        {/* Storage content when unlocked */}
+        {unlockedZones.includes('storage') && (
+          <>
+            <StorageShelf position={[-2, 0, 2]} />
+            <StorageShelf position={[2, 0, 2]} />
+            <StorageShelf position={[-2, 0, -2]} />
+            <StorageShelf position={[2, 0, -2]} />
+            <Plant position={[0, 0, 0]} />
+          </>
+        )}
       </group>
       
       {/* Zone 2: Meeting Room (top-left) */}
@@ -264,6 +413,21 @@ export function Office({ unlockedZones }: { unlockedZones: string[] }) {
           locked={!unlockedZones.includes('meeting')}
           cost={25000}
         />
+        {/* Meeting room content when unlocked */}
+        {unlockedZones.includes('meeting') && (
+          <>
+            <MeetingTable position={[0, 0, 0]} />
+            <OfficeChair position={[-1, 0, 1]} rotation={0} />
+            <OfficeChair position={[0, 0, 1]} rotation={0} />
+            <OfficeChair position={[1, 0, 1]} rotation={0} />
+            <OfficeChair position={[-1, 0, -1]} rotation={Math.PI} />
+            <OfficeChair position={[0, 0, -1]} rotation={Math.PI} />
+            <OfficeChair position={[1, 0, -1]} rotation={Math.PI} />
+            <Whiteboard position={[0, 0, -3.5]} />
+            <Plant position={[-3, 0, 3]} />
+            <Plant position={[3, 0, 3]} />
+          </>
+        )}
       </group>
       
       {/* Zone 3: Server Farm (top) */}
@@ -276,6 +440,21 @@ export function Office({ unlockedZones }: { unlockedZones: string[] }) {
           locked={!unlockedZones.includes('serverfarm')}
           cost={50000}
         />
+        {/* Server farm content when unlocked */}
+        {unlockedZones.includes('serverfarm') && (
+          <>
+            <ServerRack position={[-6, 0, 0]} />
+            <ServerRack position={[-4, 0, 0]} />
+            <ServerRack position={[-2, 0, 0]} />
+            <ServerRack position={[2, 0, 0]} />
+            <ServerRack position={[4, 0, 0]} />
+            <ServerRack position={[6, 0, 0]} />
+            {/* Ambient server glow */}
+            <pointLight position={[0, 1, 2]} intensity={0.5} color="#22d3ee" distance={8} />
+            <pointLight position={[-5, 1, 0]} intensity={0.3} color="#22c55e" distance={5} />
+            <pointLight position={[5, 1, 0]} intensity={0.3} color="#3b82f6" distance={5} />
+          </>
+        )}
       </group>
 
       {/* ============ LOUNGE AREA (always unlocked) ============ */}

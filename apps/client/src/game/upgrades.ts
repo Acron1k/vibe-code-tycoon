@@ -1,3 +1,8 @@
+// Legacy upgrades system - deprecated, use tools.ts instead
+// This file is kept for backward compatibility
+
+import { getEffectValue, type EffectType } from './tools';
+
 export interface Upgrade {
   id: string;
   name: string;
@@ -10,68 +15,70 @@ export interface Upgrade {
   effectDescription: (level: number) => string;
 }
 
+// Legacy UPGRADES object for backward compatibility
 export const UPGRADES: Record<string, Upgrade> = {
   moveSpeed: {
     id: 'moveSpeed',
-    name: 'Caffeine Boost',
+    name: 'Cursor IDE',
     description: 'Move faster around the office',
-    icon: '☕',
-    baseCost: 50,
-    costMultiplier: 1.5,
-    maxLevel: 10,
-    effect: (level) => 1 + level * 0.15, // +15% per level
-    effectDescription: (level) => `+${level * 15}% speed`,
+    icon: '🖥️',
+    baseCost: 500,
+    costMultiplier: 2,
+    maxLevel: 4,
+    effect: (level) => [1.0, 1.3, 1.6, 2.0][level] || 1.0,
+    effectDescription: (level) => `x${[1.0, 1.3, 1.6, 2.0][level] || 1.0} speed`,
   },
   
   stackCapacity: {
     id: 'stackCapacity',
-    name: 'Bigger Backpack',
+    name: 'V0 UI Gen',
     description: 'Carry more resources',
-    icon: '🎒',
-    baseCost: 100,
-    costMultiplier: 2,
-    maxLevel: 10,
-    effect: (level) => 5 + level * 2, // +2 capacity per level
-    effectDescription: (level) => `${5 + level * 2} max stack`,
+    icon: '🎨',
+    baseCost: 600,
+    costMultiplier: 2.5,
+    maxLevel: 3,
+    effect: (level) => [5, 8, 12][level] || 5,
+    effectDescription: (level) => `${[5, 8, 12][level] || 5} max stack`,
   },
   
   pickupSpeed: {
     id: 'pickupSpeed',
-    name: 'Quick Hands',
+    name: 'Lovable',
     description: 'Pick up resources faster',
-    icon: '✋',
-    baseCost: 75,
-    costMultiplier: 1.6,
-    maxLevel: 10,
-    effect: (level) => 1 + level * 0.2, // +20% per level
-    effectDescription: (level) => `+${level * 20}% pickup speed`,
+    icon: '💜',
+    baseCost: 700,
+    costMultiplier: 2,
+    maxLevel: 4,
+    effect: (level) => [1.0, 1.4, 1.8, 2.5][level] || 1.0,
+    effectDescription: (level) => `x${[1.0, 1.4, 1.8, 2.5][level] || 1.0} pickup`,
   },
   
   vibeMultiplier: {
     id: 'vibeMultiplier',
-    name: 'Vibe Amplifier',
+    name: 'Claude LLM',
     description: 'Earn more $VIBE per delivery',
-    icon: '📈',
-    baseCost: 200,
-    costMultiplier: 2.5,
-    maxLevel: 10,
-    effect: (level) => 1 + level * 0.25, // +25% per level
-    effectDescription: (level) => `+${level * 25}% $VIBE`,
+    icon: '🤖',
+    baseCost: 800,
+    costMultiplier: 3,
+    maxLevel: 3,
+    effect: (level) => [1.0, 1.5, 2.5][level] || 1.0,
+    effectDescription: (level) => `x${[1.0, 1.5, 2.5][level] || 1.0} $VIBE`,
   },
   
   autoCollect: {
     id: 'autoCollect',
-    name: 'Magnetic Personality',
+    name: 'Replit Cloud',
     description: 'Auto-collect nearby resources',
-    icon: '🧲',
-    baseCost: 500,
-    costMultiplier: 3,
-    maxLevel: 5,
-    effect: (level) => level * 0.5, // Collection radius
-    effectDescription: (level) => `${level * 0.5} range`,
+    icon: '☁️',
+    baseCost: 800,
+    costMultiplier: 2.5,
+    maxLevel: 3,
+    effect: (level) => [0, 1.0, 2.5][level] || 0,
+    effectDescription: (level) => `${[0, 1.0, 2.5][level] || 0} range`,
   },
 };
 
+// Legacy functions for backward compatibility
 export function getUpgradeCost(upgrade: Upgrade, currentLevel: number): number {
   return Math.floor(upgrade.baseCost * Math.pow(upgrade.costMultiplier, currentLevel));
 }
@@ -79,4 +86,9 @@ export function getUpgradeCost(upgrade: Upgrade, currentLevel: number): number {
 export function canAffordUpgrade(vibeCoins: number, upgrade: Upgrade, currentLevel: number): boolean {
   if (currentLevel >= upgrade.maxLevel) return false;
   return vibeCoins >= getUpgradeCost(upgrade, currentLevel);
+}
+
+// Helper to get effect from subscriptions (new system)
+export function getSubscriptionEffect(subscriptions: Record<string, string>, effectType: EffectType): number {
+  return getEffectValue(subscriptions, effectType);
 }

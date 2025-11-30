@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { api } from '../api/client';
 import { UPGRADES, getUpgradeCost } from '../game/upgrades';
+import { AI_TOOLS, getEffectValue, type EffectType } from '../game/tools';
 import { AGENT_TYPES } from '../game/agents';
 import { soundManager } from '../audio/SoundManager';
 
@@ -15,8 +16,9 @@ interface GameState {
   totalCodeShipped: number;
   prestigeCount: number;
   
-  // Upgrades & Agents
-  upgrades: Record<string, number>;
+  // Subscriptions (new system) & Legacy upgrades
+  subscriptions: Record<string, string>; // toolId -> tierId
+  upgrades: Record<string, number>; // Legacy, kept for compatibility
   agents: Array<{ id: string; type: string; level: number; speed: number }>;
   unlockedZones: string[];
   
@@ -36,9 +38,14 @@ interface GameState {
   setStackCapacity: (capacity: number) => void;
   setResourceType: (type: number) => void;
   
-  // Upgrades
+  // Upgrades (legacy)
   purchaseUpgrade: (upgradeId: string) => boolean;
   getUpgradeEffect: (upgradeId: string) => number;
+  
+  // Subscriptions (new AI tools system)
+  purchaseSubscription: (toolId: string, tierId: string) => boolean;
+  getSubscriptionEffect: (effectType: EffectType) => number;
+  getCurrentTier: (toolId: string) => string;
   
   // Agents
   hireAgent: (agentType: string) => boolean;
@@ -55,6 +62,16 @@ interface GameState {
 
 const AUTOSAVE_INTERVAL = 30000; // 30 seconds
 
+// Default subscriptions - all tools start at free tier
+const DEFAULT_SUBSCRIPTIONS: Record<string, string> = {
+  cursor: 'free',
+  claude: 'free',
+  v0: 'free',
+  lovable: 'free',
+  replit: 'starter',
+  kiro: 'free',
+};
+
 export const useGameStore = create<GameState>((set, get) => ({
   vibeCoins: 10000, // DEV: Starting coins for testing
   gpuCredits: 0,
@@ -62,6 +79,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   currentLevel: 1,
   totalCodeShipped: 0,
   prestigeCount: 0,
+  subscriptions: { ...DEFAULT_SUBSCRIPTIONS },
   upgrades: {},
   agents: [],
   unlockedZones: ['garage'],
@@ -122,10 +140,70 @@ export const useGameStore = create<GameState>((set, get) => ({
     return upgrade.effect(level);
   },
 
+  // New subscription system methods
+  purchaseSubscription: (toolId, tierId) => {
+    const state = get();
+    const tool = AI_TOOLS[toolId];
+    if (!tool) return false;
+    
+    const currentTierId = state.subscriptions[toolId] || 'free';
+    const targetTier = tool.tiers.find((t) => t.id === tierId);
+    if (!targetTier) return false;
+    
+    // Check if already at this tier or higher
+    const currentTierIndex = tool.tiers.findIndex((t) => t.id === currentTierId);
+    const targetTierIndex = tool.tiers.findIndex((t) => t.id === tierId);
+    if (targetTierIndex <= currentTierIndex) return false;
+    
+    // Check level requirement
+    if (state.currentLevel < targetTier.requiredLevel) {
+      soundManager.playError();
+      return false;
+    }
+    
+    // Check cost
+    if (state.vibeCoins < targetTier.cost) {
+      soundManager.playError();
+      return false;
+    }
+    
+    // Purchase subscription
+    set({
+      vibeCoins: state.vibeCoins - targetTier.cost,
+      subscriptions: { ...state.subscriptions, [toolId]: tierId },
+      isDirty: true,
+    });
+    
+    // Update stack capacity if V0 was upgraded
+    if (toolId === 'v0' && targetTier.effect.type === 'stackCapacity') {
+      set({ stackCapacity: targetTier.effect.value });
+    }
+    
+    soundManager.playPurchase();
+    return true;
+  },
+
+  getSubscriptionEffect: (effectType) => {
+    const state = get();
+    return getEffectValue(state.subscriptions, effectType);
+  },
+
+  getCurrentTier: (toolId) => {
+    const state = get();
+    return state.subscriptions[toolId] || 'free';
+  },
+
   hireAgent: (agentType) => {
     const state = get();
     const agentData = AGENT_TYPES[agentType];
     if (!agentData) return false;
+    
+    // Check max agents limit from Kiro subscription
+    const maxAgents = getEffectValue(state.subscriptions, 'maxAgents');
+    if (state.agents.length >= maxAgents) {
+      soundManager.playError();
+      return false;
+    }
     
     if (state.vibeCoins < agentData.cost) {
       soundManager.playError();
@@ -197,6 +275,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         currentLevel: progress.currentLevel,
         totalCodeShipped: progress.totalCodeShipped,
         prestigeCount: progress.prestigeCount,
+        subscriptions: (progress as any).subscriptions || { ...DEFAULT_SUBSCRIPTIONS },
         upgrades: progress.upgrades,
         agents: progress.agents,
         unlockedZones: progress.unlockedZones,
@@ -218,10 +297,11 @@ export const useGameStore = create<GameState>((set, get) => ({
         gpuCredits: state.gpuCredits,
         currentLevel: state.currentLevel,
         totalCodeShipped: state.totalCodeShipped,
+        subscriptions: state.subscriptions,
         upgrades: state.upgrades,
         agents: state.agents,
         unlockedZones: state.unlockedZones,
-      });
+      } as any);
       set({ isDirty: false, lastSaveAt: Date.now() });
     } catch (err) {
       console.warn('Failed to save progress:', err);
@@ -233,10 +313,12 @@ export const useGameStore = create<GameState>((set, get) => ({
     gpuCredits: 0,
     currentLevel: 1,
     totalCodeShipped: 0,
+    subscriptions: { ...DEFAULT_SUBSCRIPTIONS },
     upgrades: {},
     agents: [],
     unlockedZones: ['garage'],
     stackCount: 0,
+    stackCapacity: 5,
     isDirty: true,
   }),
 }));

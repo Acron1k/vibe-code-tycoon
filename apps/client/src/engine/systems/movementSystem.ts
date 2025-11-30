@@ -9,13 +9,13 @@ export const movementSystem = defineSystem((world: GameWorld) => {
   const { direction } = world.input;
   const dt = world.time.delta;
   
-  // Get speed multiplier from upgrades
-  const speedMultiplier = useGameStore.getState().getUpgradeEffect('moveSpeed');
+  // Get speed multiplier from AI tool subscriptions (Cursor)
+  const speedMultiplier = useGameStore.getState().getSubscriptionEffect('moveSpeed') || 1;
   
   const entities = playerQuery(world);
   
   for (const eid of entities) {
-    const baseSpeed = Player.speed[eid];
+    const baseSpeed = Player.speed[eid] || 5;
     const speed = baseSpeed * speedMultiplier;
     
     // Set velocity based on input

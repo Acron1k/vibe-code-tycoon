@@ -105,7 +105,7 @@ export const agentSystem = defineSystem((world: GameWorld) => {
           
           // Add reward to player (via store)
           if (delivered > 0) {
-            const vibeMultiplier = useGameStore.getState().getUpgradeEffect('vibeMultiplier');
+            const vibeMultiplier = useGameStore.getState().getSubscriptionEffect('vibeMultiplier');
             const reward = Math.floor(delivered * 10 * vibeMultiplier); // 10 vibe per code
             useGameStore.getState().addVibeCoins(reward);
           }

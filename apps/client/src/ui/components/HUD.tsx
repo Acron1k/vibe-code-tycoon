@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { useAuthStore } from '../../store/authStore';
 import { AuthModal } from './AuthModal';
-import { UpgradePanel } from './UpgradePanel';
+import { ToolsPanel } from './ToolsPanel';
 import { AgentPanel } from './AgentPanel';
 import { ZonePanel } from './ZonePanel';
 import { ToastContainer } from './Toast';
@@ -23,7 +23,7 @@ export function HUD() {
   const { user, logout } = useAuthStore();
   const [showAuth, setShowAuth] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
-  const [showUpgrades, setShowUpgrades] = useState(false);
+  const [showTools, setShowTools] = useState(false);
   const [showAgents, setShowAgents] = useState(false);
   const [showZones, setShowZones] = useState(false);
 
@@ -57,13 +57,13 @@ export function HUD() {
               )}
             </div>
             
-            {/* Upgrades button */}
+            {/* AI Tools button */}
             <button
-              onClick={() => setShowUpgrades(true)}
+              onClick={() => setShowTools(true)}
               className="pointer-events-auto bg-purple-600/90 hover:bg-purple-500 backdrop-blur-sm rounded-xl px-4 py-2 flex items-center gap-2 border border-purple-500/50 transition-all duration-200 hover:scale-105 active:scale-95"
             >
-              <span className="text-xl">⬆️</span>
-              <span className="text-white font-semibold text-sm">Upgrades</span>
+              <span className="text-xl">🛠️</span>
+              <span className="text-white font-semibold text-sm">AI Tools</span>
             </button>
 
             {/* Agents button */}
@@ -168,8 +168,8 @@ export function HUD() {
         />
       )}
 
-      {/* Upgrades Panel */}
-      <UpgradePanel isOpen={showUpgrades} onClose={() => setShowUpgrades(false)} />
+      {/* AI Tools Panel */}
+      <ToolsPanel isOpen={showTools} onClose={() => setShowTools(false)} />
 
       {/* Agents Panel */}
       <AgentPanel 

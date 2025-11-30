@@ -106,7 +106,8 @@ function AgentsRenderer({ world: gameWorld }: { world: typeof world }) {
 }
 
 // Player model component
-function PlayerModel({ stackRef, resourceType, isMoving }: { stackRef: React.RefObject<THREE.Group>; resourceType: number; isMoving: boolean }) {
+function PlayerModel({ stackRef, resourceType, isMoving, playerEid }: { stackRef: React.RefObject<THREE.Group>; resourceType: number; isMoving: boolean; playerEid: number }) {
+  const groupRef = useRef<THREE.Group>(null);
   const { scene, animations } = useGLTF('/assets/models/characters/player-animated.glb');
   const { scene: rawPromptScene } = useGLTF('/assets/models/resources/raw-prompt.glb');
   const { scene: cleanCodeScene } = useGLTF('/assets/models/resources/clean-code.glb');
@@ -116,6 +117,9 @@ function PlayerModel({ stackRef, resourceType, isMoving }: { stackRef: React.Ref
   
   const clonedScene = useMemo(() => {
     const clone = scene.clone();
+    // Reset position to origin (GLB might have embedded position)
+    clone.position.set(0, 0, 0);
+    clone.rotation.set(0, 0, 0);
     clone.traverse((child) => {
       if (child instanceof THREE.Mesh) {
         child.castShadow = true;
@@ -171,9 +175,24 @@ function PlayerModel({ stackRef, resourceType, isMoving }: { stackRef: React.Ref
     }
   }, [isMoving]);
 
-  // Update animation mixer
+  // Update animation mixer and position
   useFrame((_, delta) => {
     mixerRef.current?.update(delta);
+    
+    // Update position from ECS
+    if (groupRef.current) {
+      const px = Position.x[playerEid];
+      const pz = Position.z[playerEid];
+      groupRef.current.position.set(px, Position.y[playerEid], pz);
+      groupRef.current.rotation.y = Rotation.y[playerEid];
+      
+      // Debug
+      if (Math.random() < 0.01) {
+        console.log('PlayerModel pos:', px, pz, 'groupRef:', groupRef.current.position);
+      }
+    } else {
+      console.log('groupRef.current is null!');
+    }
   });
 
   const rawPromptClone = useMemo(() => {
@@ -205,7 +224,7 @@ function PlayerModel({ stackRef, resourceType, isMoving }: { stackRef: React.Ref
   }, [resourceType, rawPromptClone, cleanCodeClone]);
 
   return (
-    <>
+    <group ref={groupRef}>
       {/* Rotate player model 90 degrees to face forward */}
       <group rotation={[0, -Math.PI / 2, 0]}>
         <primitive object={clonedScene} scale={6} />
@@ -213,7 +232,7 @@ function PlayerModel({ stackRef, resourceType, isMoving }: { stackRef: React.Ref
       <group ref={stackRef}>
         {stackItems}
       </group>
-    </>
+    </group>
   );
 }
 
@@ -293,7 +312,6 @@ function LLMServerModel({ groupRef }: { groupRef: React.RefObject<THREE.Group> }
 }
 
 export function GameScene() {
-  const playerRef = useRef<THREE.Group>(null);
   const stackRef = useRef<THREE.Group>(null!);
   const ideaBoardGroupRef = useRef<THREE.Group>(null!);
   const shipItGroupRef = useRef<THREE.Group>(null!);
@@ -371,35 +389,27 @@ export function GameScene() {
     const moving = Math.abs(world.input.direction.x) > 0.1 || Math.abs(world.input.direction.y) > 0.1;
     setIsPlayerMoving(moving);
     
-    // Sync Three.js mesh with ECS
-    if (playerRef.current) {
-      playerRef.current.position.x = Position.x[playerEid];
-      playerRef.current.position.y = Position.y[playerEid];
-      playerRef.current.position.z = Position.z[playerEid];
-      playerRef.current.rotation.y = Rotation.y[playerEid];
-      
-      // Smooth camera follow (isometric best practice: follow position only)
-      const CAMERA_SMOOTHNESS = 0.08;
-      const CAMERA_OFFSET_X = 10;
-      const CAMERA_OFFSET_Y = 10;
-      const CAMERA_OFFSET_Z = 10;
-      
-      // Target is simply player position + fixed offset
-      const targetX = Position.x[playerEid] + CAMERA_OFFSET_X;
-      const targetZ = Position.z[playerEid] + CAMERA_OFFSET_Z;
-      
-      // Smooth interpolation (Lerp)
-      cameraPos.current.x += (targetX - cameraPos.current.x) * CAMERA_SMOOTHNESS;
-      cameraPos.current.y = CAMERA_OFFSET_Y; // Fixed height
-      cameraPos.current.z += (targetZ - cameraPos.current.z) * CAMERA_SMOOTHNESS;
-      camera.position.copy(cameraPos.current);
-      
-      // Look-at follows player with same smoothness
-      cameraLookAt.current.x += (Position.x[playerEid] - cameraLookAt.current.x) * CAMERA_SMOOTHNESS;
-      cameraLookAt.current.y = 0;
-      cameraLookAt.current.z += (Position.z[playerEid] - cameraLookAt.current.z) * CAMERA_SMOOTHNESS;
-      camera.lookAt(cameraLookAt.current);
-    }
+    // Smooth camera follow (position is updated in PlayerModel)
+    const CAMERA_SMOOTHNESS = 0.08;
+    const CAMERA_OFFSET_X = 10;
+    const CAMERA_OFFSET_Y = 10;
+    const CAMERA_OFFSET_Z = 10;
+    
+    // Target is simply player position + fixed offset
+    const targetX = Position.x[playerEid] + CAMERA_OFFSET_X;
+    const targetZ = Position.z[playerEid] + CAMERA_OFFSET_Z;
+    
+    // Smooth interpolation (Lerp)
+    cameraPos.current.x += (targetX - cameraPos.current.x) * CAMERA_SMOOTHNESS;
+    cameraPos.current.y = CAMERA_OFFSET_Y; // Fixed height
+    cameraPos.current.z += (targetZ - cameraPos.current.z) * CAMERA_SMOOTHNESS;
+    camera.position.copy(cameraPos.current);
+    
+    // Look-at follows player with same smoothness
+    cameraLookAt.current.x += (Position.x[playerEid] - cameraLookAt.current.x) * CAMERA_SMOOTHNESS;
+    cameraLookAt.current.y = 0;
+    cameraLookAt.current.z += (Position.z[playerEid] - cameraLookAt.current.z) * CAMERA_SMOOTHNESS;
+    camera.lookAt(cameraLookAt.current);
     
     // Update stack visualization with wobble
     if (stackRef.current) {
@@ -493,9 +503,7 @@ export function GameScene() {
       <fog attach="fog" args={['#0f172a', 15, 60]} />
       
       {/* Player */}
-      <group ref={playerRef} position={[0, 0, 0]}>
-        <PlayerModel stackRef={stackRef} resourceType={resourceType} isMoving={isPlayerMoving} />
-      </group>
+      <PlayerModel stackRef={stackRef} resourceType={resourceType} isMoving={isPlayerMoving} playerEid={playerEid} />
       
       {/* Agents */}
       <AgentsRenderer world={world} />

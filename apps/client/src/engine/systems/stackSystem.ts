@@ -39,8 +39,8 @@ export const stackSystem = defineSystem((world: GameWorld) => {
         const delivered = currentCount;
         Stack.count[playerEid] = 0;
         
-        // Calculate reward with vibe multiplier upgrade
-        const vibeMultiplier = useGameStore.getState().getUpgradeEffect('vibeMultiplier');
+        // Calculate reward with vibe multiplier from Claude subscription
+        const vibeMultiplier = useGameStore.getState().getSubscriptionEffect('vibeMultiplier');
         
         // CleanCode (processed) is worth more than RawPrompts
         const resourceBonus = world.playerResourceType === ResourceType.CLEAN_CODE 
